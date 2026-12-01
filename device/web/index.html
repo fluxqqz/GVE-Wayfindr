@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wayfindr BLE test</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 30rem; margin: 2rem auto; padding: 0 1rem; }
+  button, input { font-size: 1.1rem; padding: .6rem; margin: .3rem 0; }
+  label { display: block; margin-top: .5rem; }
+  #nav { border: 2px solid #999; padding: .8rem; margin: 1rem 0; font-size: 1.2rem; }
+  #log { background: #111; color: #eee; padding: .8rem; min-height: 8rem; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Wayfindr BLE test</h1>
+<button id="connect">Connect to Wayfindr</button>
+
+<h2>Destination (to device)</h2>
+<label for="session_id">session_id</label>
+<input id="session_id" value="S-0001">
+<label for="disability_code">disability_code</label>
+<input id="disability_code" value="NETRA">
+<label for="destination_code">destination_code</label>
+<input id="destination_code" value="GATE-B12">
+<br><button id="send" disabled>Send destination</button>
+
+<h2>Navigation (from device)</h2>
+<div id="nav" aria-live="polite">No navigation data yet</div>
+<pre id="log" aria-live="polite"></pre>
+
+<script>
+// Must match the UUIDs in wayfindr_ble.ino
+const SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const RX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // phone -> ESP32
+const TX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // ESP32 -> phone
+
+const $ = id => document.getElementById(id);
+const log = text => { $('log').textContent += text + '\n'; };
+let rx;
+
+if (!navigator.bluetooth) {
+  log('Web Bluetooth is not available here. Use Chrome on Android or desktop over HTTPS (iPhone: Bluefy browser).');
+  $('connect').disabled = true;
+}
+
+$('connect').onclick = async () => {
+  try {
+    const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }] });
+    device.addEventListener('gattserverdisconnected', () => {
+      log('Disconnected');
+      $('send').disabled = true;
+    });
+    const svc = await (await device.gatt.connect()).getPrimaryService(SVC);
+    rx = await svc.getCharacteristic(RX);
+    const tx = await svc.getCharacteristic(TX);
+    await tx.startNotifications();
+    tx.addEventListener('characteristicvaluechanged', e => {
+      const text = new TextDecoder().decode(e.target.value);
+      log('From device: ' + text);
+      try {
+        handleNavigation(JSON.parse(text));
+      } catch {
+        log('Bad JSON from device (cut short? check MTU warning on Serial Monitor)');
+      }
+    });
+    $('send').disabled = false;
+    log('Connected to ' + (device.name || 'device'));
+  } catch (err) {
+    log('Error: ' + err.message);
+  }
+};
+
+// {"next_checkpoint_code":"","distance":"","direction":"","is_correct":""}, all strings
+function handleNavigation(msg) {
+  if (msg.next_checkpoint_code === undefined) {
+    log('Unknown message from device');
+    return;
+  }
+  const distance = Number(msg.distance);
+  const correct = String(msg.is_correct) === '1';
+  $('nav').textContent = distance === 0
+    ? `Arrived at ${msg.next_checkpoint_code}`
+    : `${msg.next_checkpoint_code}: ${distance} m, ${msg.direction}. ${correct ? 'On route' : 'WRONG WAY'}`;
+}
+
+async function sendJson(msg) {
+  const text = JSON.stringify(msg);
+  // With-response writes let Chrome split messages longer than one BLE packet (up to 512 bytes)
+  await rx.writeValueWithResponse(new TextEncoder().encode(text));
+  log('Sent: ' + text);
+}
+
+$('send').onclick = async () => {
+  try {
+    await sendJson({
+      session_id: $('session_id').value,
+      disability_code: $('disability_code').value,
+      destination_code: $('destination_code').value,
+    });
+  } catch (err) {
+    log('Error: ' + err.message);
+  }
+};
+</script>
+</body>
+</html>

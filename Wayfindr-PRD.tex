@@ -1,0 +1,567 @@
+% Wayfindr Device - Product Requirements Document (build-team edition)
+% Compile with pdflatex (twice), or upload to Overleaf.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{array,booktabs,longtable}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{4pt}
+
+\newcommand{\swatch}[1]{\textcolor[HTML]{#1}{\rule{0.8em}{0.8em}}}
+\newcommand{\hex}[1]{\swatch{#1}~\texttt{\##1}}
+\newcommand{\group}[2]{\multicolumn{#1}{l}{\cellcolor{black!6}\textbf{#2}} \\*}
+\newcommand{\must}{\textbf{Must}}
+\newcommand{\should}{Should}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{\textbf{Wayfindr Device --- PRD}}
+\date{19 November 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% ---------------------------------------------------------------
+\section{Overview}
+
+Wayfindr is a 58\,mm device that the passenger wears on a lanyard. It is lent to passengers with disabilities. It guides them from the terminal entrance to their aircraft seat. It gives guidance through voice, vibration, coloured lights and a high-contrast screen, so the passenger does not need any one sense.
+
+The pilot site is Soekarno-Hatta Terminal~3. A trip goes through five checkpoints: check-in, bag drop, security, gate and boarding. Between checkpoints, the device treats the airport as an open world. When the passenger stops, guidance pauses. The device then offers nearby places to explore, such as toilets, prayer rooms or seating.
+
+\textbf{Source and status.} This PRD comes from the interactive prototype \texttt{wayfindr.html}. It states what the device must do. Appendix~\ref{app:spec}, \emph{Device spec}, gives the exact sizes, colours, vibration timings and tones. The prototype does not define positioning, electronics or back-end systems. Section~\ref{sec:decisions}, \emph{Decisions}, tracks them.
+
+% ---------------------------------------------------------------
+\section{Target users}
+
+The device serves four profiles. Each profile has its own colour on the lanyard's \textbf{Tanda Bantu} light. Airport staff can then see quickly what help the wearer needs.
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{P{2.5cm}P{2.3cm}P{4.4cm}P{2.4cm}P{1.1cm}P{1.2cm}P{1.4cm}}
+\toprule
+\textbf{Profile} & \textbf{Tanda Bantu colour} & \textbf{Main need} & \textbf{Defaults (voice $\cdot$ vibration $\cdot$ large text $\cdot$ nearby)} & \textbf{Speech rate} & \textbf{Walking factor} & \textbf{Route} \\
+\midrule
+\endhead
+Tuna Netra (blind, low vision) & \hex{2F80FF} & Step-by-step voice with clock directions. Vibration shows left or right. & on $\cdot$ on $\cdot$ off $\cdot$ on & 1.05 & 1.1 & escalator \\
+Tuna Rungu (deaf, hard of hearing) & \hex{9A5CF0} & All information as text and icons. Screen flash and vibration for each new message. & off $\cdot$ on $\cdot$ off $\cdot$ on & 1.0 & 1.25 & escalator \\
+Tuna Daksa (wheelchair, crutches) & \hex{FF7A1A} & Step-free route. Time estimates at wheelchair speed. Manual security check. & on $\cdot$ on $\cdot$ off $\cdot$ on & 1.0 & 0.95 & lift \\
+Lansia (elderly) & \hex{17A596} & Large text, one fact per screen, slower speech, boarding-time reminders. & on $\cdot$ on $\cdot$ on $\cdot$ off & 0.86 & 0.8 & lift \\
+\bottomrule
+\end{longtable}
+}
+
+The walking-speed factor scales the time estimates. Each preference can be on or off for each passenger.
+
+% ---------------------------------------------------------------
+\section{Goals and non-goals}
+
+The goal is that a passenger with a disability gets to their seat on their own and on time. The passenger can call a person at any time.
+
+\textbf{Goals}
+\begin{itemize}
+  \item Guide the passenger through all five checkpoints without a staff escort.
+  \item Give every instruction through at least two senses: voice and vibration, or text and vibration.
+  \item Let the passenger explore and choose side trips (toilet, prayer room, food) without losing the main route.
+  \item Recover automatically when the passenger turns wrong, gets lost or the gate changes.
+  \item Bring a staff member to the passenger with one 2-second press.
+\end{itemize}
+
+\textbf{Non-goals for the first version}
+\begin{itemize}
+  \item Airports other than Soekarno-Hatta Terminal~3.
+  \item Arrival or transfer journeys. The prototype models only departure.
+  \item Replacing a white cane or guide dog. The device only adds directions.
+\end{itemize}
+
+\textbf{Pilot data to record.} The device must log these events without the passenger's name. The team uses the events to measure the pilot. Section~\ref{sec:decisions}, \emph{Decisions}, tracks the targets.
+
+\begin{longtable}{P{7.6cm}P{8.6cm}}
+\toprule
+\textbf{Event to log} & \textbf{Used to measure} \\
+\midrule
+\endhead
+Trip start, each checkpoint arrival, finish, with time & trips completed without an escort, and time to gate by profile \\
+Help request sent, cancelled, closed & help requests per trip \\
+Off-route and lost events, with distance walked & wrong-turn rate per 100\,m \\
+Explore opened, side trips taken, zones entered & how much passengers explore \\
+\bottomrule
+\end{longtable}
+
+The passenger rating is collected when the device is returned, not by the device.
+
+% ---------------------------------------------------------------
+\section{System overview}
+
+The prototype simulates everything outside the device. A real trip needs six outside systems, and none of them is specified yet.
+
+{\small
+\begin{longtable}{P{3cm}P{6.3cm}P{6.9cm}}
+\toprule
+\textbf{Capability} & \textbf{What the prototype shows} & \textbf{What the real system needs} \\
+\midrule
+\endhead
+Indoor positioning & Simulated walking along a map in metres. Buttons trigger the off-route and lost events. & Position accurate enough to detect a wrong turn within a few metres, plus heading. Technology not chosen. \\
+Terminal map and routes & 6 zones, 23 places, 5 checkpoint legs, a gate C7 alternative, lift and escalator points & A maintained map with step-free routes and place descriptions \\
+Staff help dispatch & A named Special Assistance officer answers the help request in about 1 minute. & A way to send the passenger's location and profile to staff, and to send status back \\
+Flight information & Flight GA 320, gate C5, boarding 11:00, gate change to C7 & A live feed of gate and boarding time for the passenger's flight \\
+Companion app & Holds the boarding pass & A link between app and device, and a method to assign the flight at pickup \\
+WayStation & Where devices are picked up and returned & Charging, cleaning, profile setup and device tracking \\
+\bottomrule
+\end{longtable}
+}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  sys/.style={draw=black!45, rounded corners=3pt, minimum width=4cm, minimum height=1.5cm, align=center, font=\small},
+  line/.style={draw=black!45, line width=0.6pt}
+]
+  \node[draw=blue!70!black, line width=1pt, fill=blue!8, rounded corners=3pt, minimum width=2.8cm, minimum height=6cm, align=center, font=\small] (dev) at (6.2,-2.2)
+    {\textbf{Wayfindr device}\\[2pt]{\scriptsize compass, buttons,}\\[-3pt]{\scriptsize screen, LEDs,}\\[-3pt]{\scriptsize vibration, speech}};
+  \node[sys] (pos)    at (0,0)     {\textbf{Indoor positioning}\\{\scriptsize passenger position}\\[-3pt]{\scriptsize technology TBD (D1)}};
+  \node[sys] (map)    at (0,-2.2)  {\textbf{Terminal map}\\{\scriptsize routes, places, zones}\\[-3pt]{\scriptsize step-free routes kept current}};
+  \node[sys] (flight) at (0,-4.4)  {\textbf{Flight information}\\{\scriptsize gate, boarding time, changes}\\[-3pt]{\scriptsize data source TBD (D6)}};
+  \node[sys] (staff)  at (12.4,0)    {\textbf{Staff help dispatch}\\{\scriptsize help call, location, profile}\\[-3pt]{\scriptsize back: staff name and status}};
+  \node[sys] (app)    at (12.4,-2.2) {\textbf{Companion app}\\{\scriptsize holds the boarding pass}\\[-3pt]{\scriptsize links the flight (D6)}};
+  \node[sys] (ws)     at (12.4,-4.4) {\textbf{WayStation}\\{\scriptsize pickup, profile, charging}\\[-3pt]{\scriptsize cleaning and return}};
+  \draw[line,->] (pos.east) -- (pos.east -| dev.west);
+  \draw[line,->] (map.east) -- (map.east -| dev.west);
+  \draw[line,->] (flight.east) -- (flight.east -| dev.west);
+  \draw[line,<->] (staff.west -| dev.east) -- (staff.west);
+  \draw[line,<->] (app.west -| dev.east) -- (app.west);
+  \draw[line,<->] (ws.west -| dev.east) -- (ws.west);
+\end{tikzpicture}
+\caption{The device depends on six outside systems. None is chosen yet.}
+\end{figure}
+
+Positioning, map and flight data go into the device. Staff dispatch, the companion app and the WayStation exchange data with the device in both directions.
+
+% ---------------------------------------------------------------
+\section{User journey}
+
+A trip goes from WayStation pickup to the aircraft seat, through five checkpoints in a fixed order. The prototype example is flight GA~320 to Singapore, with boarding at 11:00.
+
+\begin{enumerate}
+  \item \textbf{Pickup.} The passenger takes a device at the WayStation near the entrance. The profile is set at pickup (D5).
+  \item \textbf{Start.} The passenger presses the centre button. The device welcomes them and gives the distance and the first instruction to Check-in.
+  \item \textbf{Check-in, counter 14.} Have the passport and booking code ready. The priority lane is on the right of counter 14.
+  \item \textbf{Bag drop, belt 3.} Put a name label on the bag. For wheelchair and elderly profiles, staff lift the bag onto the belt.
+  \item \textbf{Security check.} Remove the laptop and liquids from the bag. The note changes with the profile:
+  \begin{itemize}
+    \item blind: the cane is checked separately and returned
+    \item deaf: officers already know from the purple light, and instructions show on the screen
+    \item wheelchair: manual check, without the metal-detector gate
+    \item elderly: a chair on the left for removing shoes
+  \end{itemize}
+  \item \textbf{Gate C5, Pier C.} Boarding opens at 11:00. Priority passengers board first.
+  \item \textbf{Boarding.} The boarding pass is in the companion app. Staff walk the passenger to seat 14A.
+  \item \textbf{Return.} The device is returned to the WayStation or to gate staff.
+\end{enumerate}
+
+At each arrival, the screen shows two ``important info'' lines for that checkpoint. Between checkpoints, the passenger may stop, explore and take side trips.
+
+% ---------------------------------------------------------------
+\section{Functional requirements}
+
+There are 27 requirements, grouped by trip stage. Of these, 16 are Must for the bench prototype. The priorities are a first proposal, and the team can change them. Tolerances marked TBD depend on the positioning choice (D1).
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{P{0.8cm}P{7.7cm}P{6.3cm}P{1.3cm}}
+\toprule
+\textbf{ID} & \textbf{Requirement} & \textbf{Acceptance test} & \textbf{Priority} \\
+\midrule
+\endhead
+\group{4}{Start}
+F1 & The centre button starts the trip. The device speaks a welcome, the distance and the first instruction to Check-in. & One press makes the device speak and show the first instruction. & \must \\
+F2 & Store a profile and four preferences: voice, vibration, large text, nearby callouts. Each preference can be on or off. & Each of the four profiles loads the defaults in Target users. Each switch works on its own. & \must \\
+\group{4}{Walking}
+F3 & Give turn-by-turn guidance: ``straight N m, then turn left/right''. Show the distance left and the time estimate on the screen. & On a test route, every instruction names the next turn and its distance. & \must \\
+F4 & Announce each turn 12\,m before it. Vibrate the direction pattern of the turn at 1.5\,m. & Speech comes at 12\,m and vibration at 1.5\,m, within TBD m. & \must \\
+F5 & Give directions relative to the passenger's heading, as clock positions and sides. & The device says ``2 o'clock'' for a place 60\textdegree{} to the right. & \must \\
+F6 & Route wheelchair and elderly profiles by lift. Route the other profiles by escalator. & A wheelchair route contains no escalator or stairs. & \must \\
+F7 & On routes longer than 30\,m, announce ``destination N m'' once, when 20\,m remain. & The announcement plays once per route, at 20\,m. & \should \\
+F8 & When the passenger first enters each of the six zones, announce its name and number of places. & Each zone is announced once per trip. & \should \\
+F9 & Name the places that the passenger passes within 14\,m. Name at most one place every 6\,s, and only in zones already entered. & Two callouts never come within 6\,s. No callouts come when the setting is off. & \should \\
+F10 & Round distances above 20\,m to 5\,m. Round distances below 20\,m to 1\,m. & The device says 23\,m as 25\,m and 7\,m as 7\,m. & \should \\
+F11 & Give a continuous guidance pulse that gets faster as the target gets closer. Make the pulse light on route and strong off route. & Pulse interval and length match Appendix~\ref{app:spec} at 10, 40 and 80\,m. & \must \\
+\group{4}{Stopping and exploring}
+F12 & After 2\,s standing still, pause guidance. Announce the target distance and direction, and offer explore. Resume guidance when the passenger walks. & The pause starts after 2\,s without movement. Guidance resumes on the first steps. & \must \\
+F13 & Open explore with the yellow button, or with the centre button while paused. Show up to 8 nearest places within 70\,m on a radar, with clock direction and distance. Always show at least 4 places. & At three test spots, the list matches the map, nearest first. & \should \\
+F14 & The left and right buttons move through the places. The centre button starts a side trip to the selected place. & The passenger can reach and select every listed place. & \should \\
+F15 & The right button moves through five info pages: two prep notes, next steps, nearest toilet/seating/assembly point/exit, and progress and flight. & All five pages show, and the device reads each page aloud. & \should \\
+F16 & The left button repeats the last message. & The device repeats the exact last message. & \must \\
+F17 & While the passenger walks, the centre button speaks the current zone, the target distance and direction, and the next instruction. & The device speaks all four facts. & \must \\
+\group{4}{Side trip}
+F18 & Before a side trip, say whether there is still enough time before boarding. On arrival, read the description of the place. The centre button returns to the checkpoint route. & The advice changes when boarding time is short. The return route starts from the place. & \should \\
+\group{4}{Problems}
+F19 & Detect when the passenger leaves the route. Show the red LED and give a ``back to route'' instruction. Announce when the passenger is back on the route. The centre button gives a new route. & The device detects a TBD m deviation within TBD s. & \must \\
+F20 & When the passenger is far off route for 5\,s, re-route to the current checkpoint. Cancel any side trip. & The new route starts 5\,s after the passenger is lost. & \must \\
+F21 & On a gate change, alert by sound, vibration, screen flash and screen message. If the current target is the gate, re-route to the new gate. & A gate change in the flight feed reaches the device, and the device re-routes within TBD s. & \must \\
+F22 & Hold the red button for 2\,s to send help. A ring fills while the passenger holds. An early release cancels the request, and the device explains why. & A 1.9\,s hold sends nothing. A 2\,s hold sends a request. & \must \\
+F23 & Show the help status: sent, staff name and arrival estimate, arrived. The left button cancels the request before staff arrive. The centre button closes the request after staff arrive. & Staff status updates reach the device. Cancel and close both work. & \must \\
+\group{4}{Arrival and finish}
+F24 & Announce each checkpoint arrival with its two prep notes. The centre button moves to the next checkpoint. & Each of the five checkpoints announces its own notes. & \must \\
+F25 & After boarding, report the checkpoints, zones and side trips. Say where to return the device. & The summary matches the trip log. & \should \\
+F26 & Show the local time and the minutes to boarding. & The time matches the flight feed within 1 minute. & \should \\
+F27 & Log the pilot events listed under Goals. & Each event appears in the log with its time. & \should \\
+\bottomrule
+\end{longtable}
+}
+
+% ---------------------------------------------------------------
+\section{Interaction and feedback}
+
+Five buttons control all functions. The device sends each event on four channels at once: voice, vibration, LED and screen.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  box/.style={draw=black!45, rounded corners=3pt, minimum width=2.2cm, minimum height=0.9cm, align=center, font=\small\bfseries},
+  hub/.style={box, draw=blue!70!black, line width=1pt, fill=blue!8},
+  mode/.style={box, minimum width=3cm, minimum height=1.4cm},
+  lab/.style={font=\scriptsize, text=black!60},
+  line/.style={draw=black!45, line width=0.6pt}
+]
+  % top row
+  \node[box] (start) at (0,0)    {Start};
+  \node[hub] (nav)   at (4,0)    {Navigate};
+  \node[box] (arr)   at (8,0)    {Arrived};
+  \node[box] (fin)   at (12.8,0) {Finished};
+  % bottom row
+  \node[mode] (pause) at (0,-2.9)    {Paused\\[-1pt]{\scriptsize\mdseries in: stand still 2\,s}\\[-3pt]{\scriptsize\mdseries out: start walking}};
+  \node[mode] (eks)   at (4,-2.9)    {Explore\\[-1pt]{\scriptsize\mdseries in: yellow button}\\[-3pt]{\scriptsize\mdseries out: centre or yellow}};
+  \node[mode] (info)  at (8,-2.9)    {Info pages\\[-1pt]{\scriptsize\mdseries in: right button}\\[-3pt]{\scriptsize\mdseries out: left or centre}};
+  \node[mode] (off)   at (12.8,-2.9) {Off route\\[-1pt]{\scriptsize\mdseries in: wrong turn, lost}\\[-3pt]{\scriptsize\mdseries out: rejoin or centre}};
+  % top-row transitions
+  \draw[line,->] (start) -- node[lab,above] {centre} (nav);
+  \draw[line,->] (nav) -- node[lab,above] {reach target} (arr);
+  \draw[line,->] (arr) -- node[lab,above,align=center] {centre, after\\Boarding} (fin);
+  \draw[line,->] (arr.north) -- ++(0,0.5) -| node[lab,above,pos=0.25] {centre: next checkpoint} (nav.north);
+  % hub <-> modes
+  \draw[line,<->] (nav.south) -- (eks.north);
+  \draw[line,<->] ([xshift=-6mm]nav.south) -- ++(0,-0.6) -| (pause.north);
+  \draw[line,<->] ([xshift=5mm]nav.south) -- ++(0,-0.85) -| (info.north);
+  \draw[line,<->] ([xshift=9mm]nav.south) -- ++(0,-0.6) -| (off.north);
+  \draw[line,->] (pause) -- node[lab,above] {centre} (eks);
+  % help band
+  \node[draw=black!45, dashed, fill=black!5, rounded corners=3pt, minimum width=15.8cm, minimum height=0.9cm, font=\small] at (6.4,-4.6)
+    {\textbf{Help}\quad Hold red 2\,s from any mode. Left cancels. Centre closes after staff arrive.};
+\end{tikzpicture}
+\caption{Navigate is the hub. Every other mode returns to it.}
+\end{figure}
+
+Navigate is the default mode. The trigger in each box starts and ends that mode. Help can start from any mode.
+
+\textbf{Buttons}
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{P{2.4cm}P{2.1cm}P{3.6cm}P{2.3cm}P{2.3cm}P{2.3cm}}
+\toprule
+\textbf{Button} & \textbf{Touch cue} & \textbf{Navigating} & \textbf{Exploring} & \textbf{Info pages} & \textbf{Help active} \\
+\midrule
+\endhead
+Left ``Kembali'' & dark cap, \guilsinglleft{} arrow & repeat last message & previous place & back to Navigate & cancel request \\
+Centre ``Pilih'' & light cap, raised dots & where am I $\cdot$ explore (paused) $\cdot$ new route (off route) & go to this place & back to Navigate & done (after arrival) \\
+Right ``Lanjut'' & dark cap, \guilsinglright{} arrow & open info pages & next place & next page & --- \\
+Yellow side, left edge & ridged & open explore & close explore & --- & --- \\
+Red side, right edge & dotted & hold 2\,s: help & hold 2\,s: help & hold 2\,s: help & --- \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{Status LEDs}
+
+\begin{longtable}{P{5cm}P{8cm}}
+\toprule
+\textbf{LED} & \textbf{Meaning} \\
+\midrule
+\endhead
+Green & on the right route \\
+Green, blinking & arrived, or new route \\
+Yellow & paused or exploring \\
+Red & wrong way or lost \\
+Red, blinking & help requested \\
+Power LED pulsing & device is speaking \\
+\bottomrule
+\end{longtable}
+
+\textbf{Vibration.} A continuous pulse guides the passenger. The pulse gets faster as the target gets closer. It is a light tap on route and a strong buzz off route. It stops in pause, explore, arrived and help. Named patterns play over the pulse: one long buzz for left, two short buzzes for right, three buzzes for a U-turn. Appendix~\ref{app:spec} gives the exact timings.
+
+\textbf{Sound.} The device uses Indonesian text-to-speech and eight short tones: click, arrive, new zone, turn, warning, help, nearby, alert. Tones play only when voice is on. Appendix~\ref{app:spec} gives the frequencies.
+
+\textbf{Screen.} The screen shows white text in Atkinson Hyperlegible Next on a black background, with four grey levels. Every screen has a top bar with a label chip, title, clock and battery. There are ten screens: start, navigate, off route, pause, explore radar, info, arrived, gate alert, help, finished. Large-text mode makes the key text larger. A new message briefly inverts the whole screen. Appendix~\ref{app:spec} gives the sizes and timings.
+
+% ---------------------------------------------------------------
+\section{Hardware requirements}
+
+The device is a $58 \times 58$\,mm rounded square in matte warm off-white. It has a screen, five buttons, three status LEDs and a light on the lanyard. Appendix~\ref{app:spec} gives the exact positions, sizes and colours. The table below lists what each part must do.
+
+\textbf{Components the behaviour requires}
+
+{\small
+\begin{longtable}{P{5.2cm}P{7.2cm}P{3.8cm}}
+\toprule
+\textbf{Component} & \textbf{Why} & \textbf{Stated in prototype?} \\
+\midrule
+\endhead
+Greyscale display, $\approx 50 \times 27$\,mm & all screens, four grey levels & yes, size and look \\
+5 buttons with distinct textures & all input & yes \\
+3-colour status LED + power LED & route state, speaking & yes \\
+Vibration motor & direction and status patterns, 20--500\,ms pulses & yes, patterns \\
+Speaker or earphone output & Indonesian speech and tones & speech only \\
+Profile-colour light on the lanyard & tells staff what help is needed & yes, 4 colours \\
+Compass / motion sensor & heading for clock directions, and detection of standing still & implied \\
+Indoor-position receiver & distance and route tracking & implied \\
+Wireless link & help requests, gate changes, companion app & implied \\
+Battery and charging & portable use, battery icon on screen & icon only \\
+\bottomrule
+\end{longtable}
+}
+
+Two notes before CAD:
+\begin{itemize}
+  \item The centre-button dots are a $3 \times 3$ grid, not a real braille cell. A real braille cell is $2 \times 3$, with dots about 1.5\,mm across and 2.5\,mm apart.
+  \item For the screen, a 1.9-inch $320 \times 170$ IPS LCD keeps the drawn shape at a readable resolution. With this panel, the case opening would be about 15\% smaller.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\section{Non-functional requirements}
+
+Each requirement has a target for testing the build. Section~\ref{sec:decisions}, \emph{Decisions}, tracks the TBD targets.
+
+{\small
+\begin{longtable}{P{2.4cm}P{7.4cm}P{4.2cm}P{2.2cm}}
+\toprule
+\textbf{Area} & \textbf{Requirement} & \textbf{Target} & \textbf{Source} \\
+\midrule
+\endhead
+Accessibility & Every event reaches at least two senses. Voice can be off with no loss of information. & every event in F1--F27 & prototype \\
+Accessibility & The passenger can identify each button by touch alone: shape, position, ridges or dots, different lengths. & blind testers find all 5 buttons without looking & prototype \\
+Accessibility & High-legibility font with large distance numbers & sizes in Appendix~\ref{app:spec} & prototype \\
+Accessibility & Real braille on the centre button & standard $2 \times 3$ cell & proposed fix \\
+Audio & Speech is understandable in terminal noise. & TBD & proposed \\
+Language & Indonesian speech and text & other languages TBD & prototype \\
+Safety & Help works from any screen. A 2\,s hold prevents accidental calls. & 2\,s hold, every screen & prototype \\
+Safety & The nearest emergency exit and assembly point are always on the info pages. & info page 4 & prototype \\
+Battery & Lasts a full departure trip with margin & TBD hours & proposed \\
+Durability & Survives drops and daily use on a lanyard & drop height and IP rating TBD & proposed \\
+Hygiene & Surfaces can be cleaned between passengers. & cleaning agent TBD & proposed \\
+Privacy & No name is stored. Location and profile are deleted at return, unless the passenger agrees. & deleted at WayStation return & proposed \\
+\bottomrule
+\end{longtable}
+}
+
+% ---------------------------------------------------------------
+\section{Decisions}\label{sec:decisions}
+
+Eleven decisions are open. The four decisions for Phase 1 block the parts list. Positioning comes first, because distances, wrong-turn detection and battery life all depend on it.
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{P{0.8cm}P{5.8cm}P{4.2cm}P{1.8cm}P{1.6cm}P{1.4cm}}
+\toprule
+\textbf{ID} & \textbf{Question} & \textbf{Options} & \textbf{Owner} & \textbf{Needed by} & \textbf{Status} \\
+\midrule
+\endhead
+D1 & Which indoor positioning technology, with what accuracy? The answer sets the TBD tolerances in F4 and F19. & BLE beacons, UWB, Wi-Fi RTT & & Phase 1 & Open \\
+D2 & How does the passenger hear speech in a noisy terminal? & speaker, earphone jack, Bluetooth earphones & & Phase 1 & Open \\
+D3 & Is the Tanda Bantu light powered from the device, or is it a separate coloured badge? & powered light, coloured badge & & Phase 2 & Open \\
+D4 & Which screen part? & 1.9-inch $320 \times 170$ IPS LCD, 2.42-inch $128 \times 64$ OLED & & Phase 1 & Open \\
+D5 & Who sets the profile at pickup? & staff, passenger, companion app & & Phase 3 & Open \\
+D6 & How is the flight linked to the device, and where does live gate data come from? The answer sets the TBD in F21. & & & Phase 5 & Open \\
+D7 & How do help requests reach Special Assistance staff, and what do staff carry? & & & Phase 4 & Open \\
+D8 & What is the battery life target, and how is the device charged at the WayStation? & & & Phase 1 & Open \\
+D9 & Which languages other than Indonesian does the pilot need? & & & Phase 5 & Open \\
+D10 & What enclosure thickness, weight, drop rating and water rating? & & & Phase 2 & Open \\
+D11 & What are the pilot targets for the recorded events, and the TBD targets in Non-functional requirements? & & & Phase 5 & Open \\
+\bottomrule
+\end{longtable}
+}
+
+% ---------------------------------------------------------------
+\section{Milestones}
+
+Five proposed phases take the prototype to a pilot. No dates are set yet. Each phase ends at the gate written after it.
+
+\begin{enumerate}
+  \item \textbf{Decide the platform.} Make decisions D1, D2, D4 and D8. Gate: parts list chosen.
+  \item \textbf{Looks-like model.} 3D-print the enclosure at 58\,mm with all five buttons and the braille fix. Gate: blind and wheelchair users can find and press every button without looking.
+  \item \textbf{Works-like bench prototype.} Run the prototype's logic on real parts: screen, LEDs, vibration patterns and speech. Gate: every Must requirement passes its acceptance test on the bench.
+  \item \textbf{Indoor trial.} Test one route in a test space with real positioning. Gate: the device catches wrong turns, and the guidance back to the route works.
+  \item \textbf{Terminal 3 pilot.} Run a small batch with WayStation, staff help and live flight data. Gate: the pilot meets the targets from D11.
+\end{enumerate}
+
+% ===============================================================
+\appendix
+\section{Device spec}\label{app:spec}
+
+This appendix holds the exact numbers for the build team. The sizes are scaled from the prototype drawing, where the body is 58\,mm wide (1 drawing px $\approx 0.126$\,mm). Confirm all sizes in CAD.
+
+\subsection{Layout}
+
+{\small
+\begin{longtable}{P{3.6cm}P{5.6cm}P{7cm}}
+\toprule
+\textbf{Part} & \textbf{Position from top-left} & \textbf{Size} \\
+\midrule
+\endhead
+Body & --- & $58 \times 58$\,mm, corner radius $\approx 15$\,mm \\
+Lanyard top clip & centred, extends $\approx 5$\,mm above the top & $\approx 8 \times 7$\,mm, slot $\approx 3.5 \times 1.5$\,mm \\
+LED strip (green, yellow, red) & centred, 1.6\,mm from top & LEDs $\approx 1.3$\,mm, 1.6\,mm apart. Strip $\approx 10 \times 2.5$\,mm. \\
+Screen opening & 2.8\,mm from left, 5\,mm from top & $52.5 \times 28.5$\,mm, corner radius 4.3\,mm \\
+Visible screen & 3.8\,mm from left, 6\,mm from top & $50.4 \times 26.5$\,mm ($\approx 1.9:1$), corner radius 3.4\,mm \\
+Power/voice LED & centred, $\approx 36$\,mm from top & $\approx 1.3$\,mm \\
+Front buttons (3) & centres at x 13.6 / 29.0 / 44.4\,mm, y 44.6\,mm & 10.8\,mm caps in 12.6\,mm recesses, 15.4\,mm apart \\
+Centre-button dots & on the centre cap & $3 \times 3$ grid, 1\,mm dots, $\approx 1.9$\,mm pitch (replace with real braille) \\
+Yellow side button & left edge, 14.6\,mm from top & $2.9 \times 11.6$\,mm, extends 1.8\,mm, ridges every $\approx 1.1$\,mm \\
+Red side button & right edge, 29.3\,mm from top & $2.9 \times 13.1$\,mm, extends 1.8\,mm, dots on a 1\,mm grid \\
+Logo ``wayfindr'' & centred, $\approx 3$\,mm from bottom & letters $\approx 3.5$\,mm tall \\
+Tanda Bantu light & on the left lanyard strap & $\approx 6$\,mm, 2.5\,mm glowing centre \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Colours}
+
+{\small
+\begin{longtable}{P{4.6cm}P{11.6cm}}
+\toprule
+\textbf{Part} & \textbf{Colour} \\
+\midrule
+\endhead
+Body & matte, shading \hex{F2EFE9} $\rightarrow$ \hex{E5E1D8} $\rightarrow$ \hex{D3CEC3} \\
+Top clip & \hex{2A2A2A} $\rightarrow$ \hex{0E0E0E} \\
+Left and right button caps & \hex{444444} $\rightarrow$ \hex{151515} \\
+Centre button cap & \hex{D7D4CE} $\rightarrow$ \hex{9F9B94} \\
+Yellow button, logo dot & \hex{F7C600} \\
+Red button & \hex{E8412F} \\
+Green LED & \hex{34D267} \\
+Screen text & \hex{F5F5F0} on \hex{000000}. Greys: \hex{C2C2BB}, \hex{5C5C58}, \hex{2C2C2A}, \hex{161615}. \\
+Tanda Bantu & blind \hex{2F80FF} $\cdot$ deaf \hex{9A5CF0} $\cdot$ wheelchair \hex{FF7A1A} $\cdot$ elderly \hex{17A596} \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Screen}
+
+The drawn visible area is $50.4 \times 26.5$\,mm, about 2.2 inches diagonal at $1.9:1$. The prototype gives no pixel resolution.
+
+\begin{longtable}{P{6cm}P{4cm}P{4cm}}
+\toprule
+\textbf{Text} & \textbf{Normal} & \textbf{Large-text mode} \\
+\midrule
+\endhead
+Distance number & $\approx 9.3$\,mm & $\approx 11.9$\,mm \\
+Distance number, off route & $\approx 8.1$\,mm & $\approx 9.6$\,mm \\
+Instruction & $\approx 2.8$\,mm & $\approx 3.5$\,mm \\
+Top-bar title & $\approx 2.5$\,mm & $\approx 2.8$\,mm \\
+Toast message & $\approx 2.9$\,mm & $\approx 3.3$\,mm \\
+\bottomrule
+\end{longtable}
+
+Font: Atkinson Hyperlegible Next, bold. Full-screen invert flash: 0.7\,s, or 1.1\,s for warnings. The gate alert screen stays for 6\,s.
+
+Panel candidates. Confirm each value against the datasheet.
+
+{\small
+\begin{longtable}{P{3.6cm}P{2.8cm}P{1.8cm}P{8cm}}
+\toprule
+\textbf{Panel} & \textbf{Active area} & \textbf{Pixels} & \textbf{Fit} \\
+\midrule
+\endhead
+1.9-inch IPS LCD, ST7789 & $\approx 42.7 \times 22.7$\,mm & $320 \times 170$ & Same shape ($1.88:1$), sharp enough for the radar and text. The case opening is $\approx 15\%$ smaller. \\
+2.42-inch OLED, SSD1309 & $\approx 55 \times 27.5$\,mm & $128 \times 64$ & Closest size, true black. Monochrome. Instruction text is only $\approx 7$\,px tall. \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Vibration patterns}
+
+Each pattern is a list of times in milliseconds: on, off, on \ldots
+
+\begin{longtable}{P{5.2cm}P{5cm}P{5cm}}
+\toprule
+\textbf{Event} & \textbf{Pattern} & \textbf{Feel} \\
+\midrule
+\endhead
+Left turn & 260 & one long buzz \\
+Right turn & 70, 70, 70 & two short buzzes \\
+U-turn & 70, 60, 70, 60, 70 & three buzzes \\
+Lift & 70, 70, 70 & two short buzzes \\
+Arrived at checkpoint & 90, 70, 90, 70, 260 & tap, tap, long \\
+Arrived at place & 90, 70, 90 & tap, tap \\
+New zone & 40, 40, 40, 40, 140 & cheerful buzz \\
+Warning & 320, 120, 320 & two long buzzes \\
+Help sent & 500, 150, 500 & two very long buzzes \\
+New route & 60, 60, 60, 60, 220 & tap, tap, long \\
+Pause & 40 & one tap, then silence \\
+Tap (button, straight on) & 25 & tap \\
+\bottomrule
+\end{longtable}
+
+Continuous guidance pulse: interval $= 0.3 + \mathrm{distance}/40$\,s, limited to 0.35--2.4\,s. On route, the pulse is a 20\,ms tap. Off route, the pulse is a 120\,ms buzz.
+
+\subsection{Tones}
+
+Each step is frequency / duration. The wave is sine unless the table shows a different wave. Each note starts when the previous note reaches 85\% of its duration. Each note has a 15\,ms attack and an exponential decay.
+
+{\small
+\begin{longtable}{P{3cm}P{9.4cm}P{3.6cm}}
+\toprule
+\textbf{Tone} & \textbf{Steps} & \textbf{Wave, level} \\
+\midrule
+\endhead
+Click & 880\,Hz / 0.05\,s & triangle, 0.05 \\
+Arrive & 660 / 0.14 $\rightarrow$ 880 / 0.24 & sine, 0.11 \\
+New zone & 523 / 0.09 $\rightarrow$ 659 / 0.09 $\rightarrow$ 784 / 0.09 $\rightarrow$ 1046 / 0.26 & sine, 0.11 \\
+Turn & 740 / 0.10 & sine, 0.11 \\
+Warning & 330 / 0.22 $\rightarrow$ 262 / 0.30 & square, 0.04 \\
+Help & 988 / 0.16 $\rightarrow$ 740 / 0.16 $\rightarrow$ 988 / 0.20 & square, 0.04 \\
+Nearby place & 1175 / 0.08 & sine, 0.05 \\
+Alert & 880 / 0.12 $\rightarrow$ 660 / 0.12 $\rightarrow$ 880 / 0.20 & sine, 0.11 \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Timings and distances}
+
+{\small
+\begin{longtable}{P{7.6cm}P{8.6cm}}
+\toprule
+\textbf{Rule} & \textbf{Value} \\
+\midrule
+\endhead
+Turn announced & 12\,m before the turn \\
+Turn vibration & 1.5\,m before the turn \\
+``Destination near'' announced & 20\,m left, on routes longer than 30\,m \\
+Off-route instruction ``go straight'' & when the next turn is more than 8\,m away \\
+Auto-pause & 2\,s standing still \\
+Lost: automatic re-route & after 5\,s \\
+Nearby callouts & places within 14\,m, at most one every 6\,s \\
+Explore list & up to 8 places within 70\,m, at least 4 shown \\
+Help hold & 2\,s \\
+Help: ``staff coming'' / ``arrived'' (simulated) & 7\,s / 14\,s after sending \\
+Speech rate & blind 1.05 $\cdot$ deaf 1.0 $\cdot$ wheelchair 1.0 $\cdot$ elderly 0.86 \\
+Walking-speed factor & blind 1.1 $\cdot$ deaf 1.25 $\cdot$ wheelchair 0.95 $\cdot$ elderly 0.8 \\
+\bottomrule
+\end{longtable}
+}
+
+\end{document}

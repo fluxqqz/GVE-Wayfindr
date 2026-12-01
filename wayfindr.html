@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wayfindr — Prototipe Perangkat</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Atkinson+Hyperlegible+Next:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f8f8f7; --fg:#140700; --mid:#5e5855; --border:#d0d0c8;
+  --g10:#1d1d1d; --g30:#4c4c4c; --g60:#7a7a7a; --g80:#cccccc;
+  --surface:#fdfdfb; --accent:#ff7600;
+  --wf-yellow:#F7C600; --wf-red:#E8412F; --wf-green:#34D267;
+  --scr-fg:#F4F1EA; --scr-dim:#8F8A82;
+  --tanda:#2F80FF;
+  --radius:1rem; --radius-sm:.5rem;
+  --shadow-sm:0px 21px 13px rgba(20,7,0,.04),0px 9px 9px rgba(20,7,0,.05);
+  --shadow-md:0px 32px 24px rgba(20,7,0,.05),0px 16px 12px rgba(20,7,0,.07),0px 4px 4px rgba(20,7,0,.05);
+  --shadow-lg:0px 48px 32px rgba(20,7,0,.06),0px 24px 18px rgba(20,7,0,.08),0px 8px 8px rgba(20,7,0,.06);
+  --ease:cubic-bezier(.215,.61,.355,1); --ease-x:cubic-bezier(.19,1,.22,1); --spring:cubic-bezier(.34,1.56,.64,1);
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:28px; --s7:40px;
+  --ring:0 0 0 2.5px rgba(255,118,0,.3);
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--fg);font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.ic{display:block;flex:none}
+
+/* ---------- header ---------- */
+.hdr{position:sticky;top:0;z-index:20;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);background:rgba(248,248,247,.88);border-bottom:1px solid var(--border)}
+.hdr-in{max-width:1480px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;gap:var(--s5)}
+.wm{font-weight:800;font-size:26px;letter-spacing:-.045em;line-height:1;display:flex;align-items:flex-end;gap:3px}
+.wm i{width:.3em;height:.3em;border-radius:50%;background:var(--wf-yellow);margin-bottom:.06em}
+.hdr-sub{color:var(--mid);font-size:13px;line-height:1.3;border-left:1px solid var(--border);padding-left:var(--s5)}
+.hdr-r{margin-left:auto;display:flex;gap:var(--s2);align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:100px;padding:6px 12px;font-size:12px;font-weight:600;background:var(--surface);border:1px solid var(--border);white-space:nowrap}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--tanda)}
+@media (max-width:760px){.hdr-in{padding:12px 16px}.hdr-sub,#hdrClock{display:none}.wrap{padding:20px 16px 48px}}
+
+/* ---------- layout (mobile first) ---------- */
+.wrap{max-width:1480px;margin:0 auto;padding:var(--s6) 28px 64px}
+.intro{display:grid;gap:var(--s3);margin-bottom:var(--s6)}
+.eyebrow{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);line-height:1.2}
+.intro h1{margin:0;font-size:clamp(30px,4.2vw,52px);font-weight:800;letter-spacing:-.035em;line-height:1;text-wrap:balance}
+.intro p{margin:0;color:var(--mid);max-width:620px;font-size:15px}
+.layout{display:grid;gap:20px;grid-template-areas:"stage" "out" "ctl"}
+.ctl{grid-area:ctl;display:grid;gap:20px;align-content:start}
+.stage-col{grid-area:stage;min-width:0}
+.out{grid-area:out;display:grid;gap:20px;align-content:start}
+@media (min-width:900px){
+  .layout{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"ctl stage" "ctl out"}
+  .intro{grid-template-columns:1fr auto;align-items:end}
+}
+@media (min-width:1320px){
+  .layout{grid-template-columns:300px minmax(0,1fr) 330px;grid-template-areas:"ctl stage out"}
+}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:var(--s5)}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s4)}
+.card-h .n{font-size:11px;color:var(--g60);font-weight:600}
+
+/* profiles */
+.profiles{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.prof{text-align:left;border:1.5px solid var(--border);background:#fff;border-radius:12px;padding:10px 12px;line-height:1.25;transition:transform .25s var(--ease),opacity .2s}
+.prof:hover{transform:translateY(-2px)}
+.prof:active{transform:scale(.97)}
+.prof:focus-visible{outline:none;box-shadow:var(--ring)}
+.prof .row{display:flex;align-items:center;gap:8px}
+.prof .d{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(20,7,0,.05)}
+.prof b{font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+.prof small{display:block;margin-top:4px;color:var(--mid);font-size:11.5px}
+.prof[aria-checked="true"]{border-color:var(--fg);background:var(--fg);color:var(--bg)}
+.prof[aria-checked="true"] small{color:#bdb5ae}
+.prof-note{margin:var(--s3) 0 0;font-size:12.5px;color:var(--mid);line-height:1.55}
+
+/* toggles */
+.tg-list{display:grid;gap:2px}
+.tg{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:9px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:10px;text-align:left;line-height:1.3;transition:transform .2s var(--ease)}
+.tg:hover{background:rgba(20,7,0,.035)}
+.tg:active{transform:scale(.98)}
+.tg:focus-visible{outline:none;box-shadow:var(--ring)}
+.tg .ti{width:32px;height:32px;border-radius:9px;background:#f1efea;display:grid;place-items:center;color:var(--g30);flex:none}
+.tg .tx b{display:block;font-size:13.5px;font-weight:600}
+.tg .tx small{color:var(--mid);font-size:11.5px}
+.sw{margin-left:auto;width:38px;height:22px;border-radius:100px;background:var(--g80);position:relative;flex:none;transition:opacity .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(20,7,0,.25);transition:transform .35s var(--spring)}
+.tg[aria-checked="true"] .sw{background:var(--fg)}
+.tg[aria-checked="true"] .sw::after{transform:translateX(16px)}
+
+/* sim controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--radius-sm);padding:10px 14px;font-weight:600;font-size:13px;border:1.5px solid var(--border);background:#fff;line-height:1.2;transition:transform .2s var(--ease),opacity .2s}
+.btn:hover{transform:scale(1.03)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:none;box-shadow:var(--ring)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn-pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.sim-row{display:flex;gap:var(--s2);align-items:stretch}
+.sim-row .btn-pri{flex:1}
+.seg{display:flex;border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:0 11px;font-size:12.5px;font-weight:600;color:var(--mid);transition:transform .2s var(--ease)}
+.seg button:hover{background:rgba(20,7,0,.04)}
+.seg button:active{transform:scale(.94)}
+.seg button:focus-visible{outline:none;box-shadow:inset var(--ring)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.ev{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s2)}
+.ev .btn{flex-direction:column;gap:4px;padding:10px 6px;font-size:11.5px}
+.ev .btn .ic{color:var(--g30)}
+.sim-time{display:flex;justify-content:space-between;margin-top:var(--s4);padding-top:var(--s3);border-top:1px dashed var(--border);font-size:12px;color:var(--mid);line-height:1.4}
+.sim-time b{color:var(--fg);font-size:13px}
+
+/* ---------- stage ---------- */
+.stage{position:relative;border-radius:1.5rem;overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow-md);
+  background:
+    radial-gradient(55% 45% at 50% 38%,rgba(255,255,255,.95),rgba(255,255,255,0) 70%),
+    radial-gradient(60% 50% at 85% 105%,rgba(247,198,0,.16),rgba(247,198,0,0) 65%),
+    radial-gradient(60% 55% at 5% 100%,rgba(120,105,80,.14),rgba(120,105,80,0) 60%),
+    radial-gradient(40% 35% at 10% 0%,var(--tanda-soft,rgba(47,128,255,.10)),rgba(0,0,0,0) 70%),
+    #ECEAE5}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.stage-top{position:absolute;top:18px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:center;z-index:3;gap:10px}
+.stage-top .eyebrow{color:var(--g30)}
+.rig-box{position:relative;width:100%;max-width:760px;margin:0 auto;aspect-ratio:1/1}
+.rig{position:absolute;left:0;top:0;width:720px;height:720px;transform-origin:0 0}
+
+/* lanyard */
+.lanyard{position:absolute;left:0;top:0;pointer-events:none}
+.tanda{position:absolute;left:214px;top:34px;width:46px;height:46px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#d9d7d2,#9e9b95 75%);box-shadow:0 6px 10px rgba(20,7,0,.25),inset 0 1px 1px rgba(255,255,255,.7),inset 0 -2px 3px rgba(0,0,0,.2);display:grid;place-items:center}
+.tanda i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff 0 12%,var(--tanda) 45%);box-shadow:0 0 10px 3px var(--tanda),0 0 0 3px rgba(0,0,0,.12)}
+.tanda::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid var(--tanda);opacity:0;animation:halo 2.4s var(--ease) infinite}
+@keyframes halo{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+
+/* annotations */
+.anno-svg{position:absolute;inset:0;pointer-events:none}
+.anno{position:absolute;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g30);line-height:1.35}
+.anno small{display:block;text-transform:none;letter-spacing:0;font-weight:500;color:var(--mid);font-size:11.5px}
+.kbd{display:inline-block;font-size:10px;font-weight:600;letter-spacing:0;border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff;color:var(--g30);text-transform:none;line-height:1.6;margin-right:4px}
+.anno.c{text-align:center;transform:translateX(-50%)}
+.anno.r{text-align:right}
+
+/* ---------- device ---------- */
+.dev{position:absolute;left:130px;top:170px;width:460px;height:460px}
+.dev.buzz{animation:buzz .34s linear}
+.dev.pulse{animation:pulse .18s linear}
+@keyframes pulse{0%,100%{transform:none}50%{transform:translateX(.9px)}}
+@keyframes buzz{0%,100%{transform:translateX(0)}15%{transform:translateX(-3px) rotate(-.3deg)}30%{transform:translateX(3px) rotate(.3deg)}45%{transform:translateX(-3px)}60%{transform:translateX(2px)}80%{transform:translateX(-1px)}}
+.cap{position:absolute;left:198px;top:-38px;width:64px;height:58px;border-radius:16px 16px 10px 10px;background:linear-gradient(180deg,#2a2a2a,#0e0e0e);box-shadow:inset 0 2px 1px rgba(255,255,255,.12),0 4px 6px rgba(0,0,0,.25)}
+.cap::before{content:"";position:absolute;left:18px;right:18px;top:9px;height:12px;border-radius:6px;background:#050505;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
+.body{position:absolute;inset:0;border-radius:118px;
+  background:radial-gradient(110% 75% at 28% 8%,#FCFBF8 0%,rgba(252,251,248,0) 55%),linear-gradient(165deg,#F2EFE9 0%,#E5E1D8 58%,#D3CEC3 100%);
+  box-shadow:inset 0 3px 2px rgba(255,255,255,.95),inset 0 -16px 26px rgba(90,78,55,.18),inset 12px 0 20px rgba(255,255,255,.35),inset -12px 0 22px rgba(90,78,55,.12),
+    0 70px 60px -26px rgba(40,30,10,.30),0 34px 26px -14px rgba(40,30,10,.22),0 8px 10px rgba(40,30,10,.12)}
+.body::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:.22;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.4  0 0 0 0 0.35  0 0 0 0 0.3  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.leds{position:absolute;top:13px;left:50%;transform:translateX(-50%);display:flex;gap:13px;padding:5px 11px;border-radius:20px;background:linear-gradient(#cfcabf,#ddd8ce);box-shadow:inset 0 1px 2px rgba(0,0,0,.2),0 1px 0 rgba(255,255,255,.8)}
+.leds i{position:relative;width:10px;height:10px;border-radius:50%;background:#a29c90;box-shadow:inset 0 1px 1px rgba(0,0,0,.25)}
+.leds i::after{content:"";position:absolute;inset:-1px;border-radius:50%;opacity:0;transition:opacity .25s}
+.leds .g::after{background:radial-gradient(circle at 40% 35%,#d6ffe3,var(--wf-green) 55%);box-shadow:0 0 10px 3px rgba(52,210,103,.75)}
+.leds .y::after{background:radial-gradient(circle at 40% 35%,#fff6c9,var(--wf-yellow) 55%);box-shadow:0 0 10px 3px rgba(247,198,0,.8)}
+.leds .r::after{background:radial-gradient(circle at 40% 35%,#ffd6cf,var(--wf-red) 55%);box-shadow:0 0 10px 3px rgba(232,65,47,.8)}
+.leds[data-s^="green"] .g::after,.leds[data-s^="yellow"] .y::after,.leds[data-s^="red"] .r::after{opacity:1}
+.leds[data-s$="blink"] i::after{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.12}}
+
+.bezel{position:absolute;left:22px;top:40px;width:416px;height:226px;border-radius:34px;background:#141414;box-shadow:inset 0 0 0 2px #050505,inset 0 2px 1px rgba(255,255,255,.08),0 1.5px 0 rgba(255,255,255,.75),0 -1px 1px rgba(0,0,0,.12)}
+/* ---------- monochrome LED screen — high legibility ---------- */
+.scr{position:absolute;inset:8px;border-radius:27px;overflow:hidden;background:#000;color:var(--px);
+  font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',Inter,sans-serif;line-height:1.15;font-variant-numeric:tabular-nums;
+  --px:#F5F5F0;--px2:#C2C2BB;--px3:#5c5c58;--px4:#2c2c2a;--px5:#161615}
+.glare{position:absolute;inset:0;pointer-events:none;z-index:7;border-radius:inherit;background:linear-gradient(122deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 36%)}
+.s-flash{position:absolute;inset:0;z-index:5;background:#fff;mix-blend-mode:difference;opacity:0;pointer-events:none}
+.s-flash.go{animation:inv .7s steps(1)}
+.s-flash.go.red{animation:inv2 1.1s steps(1)}
+@keyframes inv{0%{opacity:1}30%{opacity:0}45%{opacity:1}70%,100%{opacity:0}}
+@keyframes inv2{0%,15%{opacity:1}25%{opacity:0}35%,50%{opacity:1}60%{opacity:0}70%,85%{opacity:1}95%,100%{opacity:0}}
+#scrBody{position:absolute;inset:0;text-shadow:0 0 10px rgba(245,245,240,.16)}
+.s-body.enter{animation:enter .4s var(--ease-x)}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.gl{display:block;flex:none;color:var(--px);filter:drop-shadow(0 0 7px rgba(245,245,240,.28))}
+.blink{animation:blink 1s steps(1) infinite;animation-delay:var(--d,0s)}
+
+/* header — Elektron structure, readable type */
+.s-bar{position:absolute;top:12px;left:16px;right:16px;height:30px;display:flex;align-items:center;gap:10px;line-height:1}
+.box{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border:2px solid var(--px);border-radius:8px;white-space:nowrap;font-size:16px;font-weight:700;letter-spacing:.02em}
+.box.inv{background:var(--px);color:#000;text-shadow:none}
+.s-ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:20px;font-weight:700;height:30px;display:flex;align-items:center}
+.s-bar .r{font-size:17px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.s-bar.inv .s-ttl{background:var(--px);color:#000;border-radius:8px;padding:0 11px;text-shadow:none;
+  background-image:repeating-linear-gradient(45deg,rgba(0,0,0,0) 0 7px,rgba(0,0,0,.13) 7px 9px)}
+.big .s-ttl{font-size:22px}
+.s-body{position:absolute;top:52px;left:16px;right:16px;bottom:0}
+.sub{font-size:18px;color:var(--px2)}
+.key{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:7px;border:2px solid var(--px);font-size:16px;font-weight:700;margin-right:9px;line-height:1;color:var(--px)}
+.key .kd{width:9px;height:9px;border-radius:50%;background:var(--px)}
+.hint{display:flex;align-items:center;font-size:18px;color:var(--px2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* nav */
+.nav{display:flex;gap:20px;align-items:center;height:calc(100% - 30px)}
+.nav-r{min-width:0;flex:1}
+.dist{font-size:74px;font-weight:700;letter-spacing:-.035em;line-height:.88;display:flex;align-items:baseline;gap:6px}
+.dist small{font-size:26px;letter-spacing:0}
+.ins{font-size:22px;font-weight:700;line-height:1.15;margin-top:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prog{position:absolute;left:0;right:0;bottom:15px;height:6px;border-radius:3px;background:var(--px4);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--px);border-radius:inherit;transform-origin:left}
+.hint.on{color:var(--px)}
+.nav.off{height:calc(100% - 26px)}
+.nav.off .dist{font-size:64px}
+.nav.off .ins{-webkit-line-clamp:1;margin-top:8px}
+.nav.off .hint{margin-top:10px}
+.big .nav.off .dist{font-size:76px}
+/* pause */
+.pz .sub{font-weight:700;letter-spacing:.02em}
+.pz .ttl{margin:6px 0 12px}
+.pz .hint+.hint{margin-top:8px}
+.big .dist{font-size:94px}
+.big .ins{font-size:28px;margin-top:6px;-webkit-line-clamp:1}
+
+/* eksplorasi */
+.jl{display:flex;gap:18px;align-items:center;height:calc(100% - 10px)}
+.radar{flex:none;display:block}
+.radar .sweep{transform-origin:70px 70px;animation:sweep 3.2s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.jl-r{min-width:0;flex:1}
+.jl-name{font-size:27px;font-weight:700;line-height:1.08;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.jl-meta{font-size:21px;margin-top:9px}
+.jl .hint{margin-top:14px}
+.big .jl-name{font-size:30px}.big .jl-meta{font-size:24px}
+
+/* info pages */
+.one{font-size:23px;line-height:1.32;color:var(--px2);padding-right:16px;margin-top:2px}
+.one b{color:var(--px);font-weight:700}
+.big .one{font-size:25px}
+.step1{display:flex;align-items:center;gap:14px;border:2px solid var(--px);border-radius:13px;padding:13px 15px;font-size:22px;font-weight:700;margin-right:16px;line-height:1.15}
+.step2{display:flex;align-items:center;gap:14px;padding:14px 17px 0;font-size:19px;color:var(--px2)}
+.near{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-right:16px}
+.near > div{border:2px solid var(--px4);border-radius:13px;padding:10px 11px;display:flex;align-items:center;gap:10px;line-height:1.05;min-width:0}
+.near b{display:block;font-size:18px;font-weight:700;white-space:nowrap}
+.near span span{display:block;font-size:17px;color:var(--px2);margin-top:5px;white-space:nowrap}
+.mis-row{display:flex;gap:8px;margin:4px 16px 16px 0}
+.mis-row i{flex:1;height:9px;border-radius:5px;background:var(--px4)}
+.mis-row i.ok{background:var(--px)}
+.mis-row i.on{background:none;box-shadow:inset 0 0 0 2px var(--px)}
+.mis-name{font-size:31px;font-weight:700;line-height:1.05}
+.mis-sub{font-size:19px;color:var(--px2);margin-top:10px;line-height:1.3}
+.pager{position:absolute;right:-6px;top:2px;display:grid;gap:6px}
+.pager i{width:5px;height:5px;border-radius:3px;background:var(--px3)}
+.pager i.on{background:var(--px);height:16px}
+
+/* arrive / alert / help / boot / done */
+.split{display:flex;gap:20px;align-items:center;height:calc(100% - 18px)}
+.split > div{min-width:0;flex:1}
+.ttl{font-size:32px;font-weight:700;letter-spacing:-.01em;line-height:1.05;margin:7px 0 11px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ttl.s{font-size:27px}
+.big .ttl{font-size:34px}
+.boot{position:absolute;inset:46px 0 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.boot .wm{font-size:54px;color:var(--px)}
+.boot .wm i{background:var(--px)}
+.boot .hint{color:var(--px);animation:breathe 2s var(--ease) infinite;margin-top:4px}
+@keyframes breathe{50%{opacity:.5}}
+.stats{display:flex;gap:24px;font-size:17px;color:var(--px2)}
+.stats b{display:block;font-size:30px;color:var(--px);margin-bottom:3px}
+
+/* toast */
+.s-toast{position:absolute;left:12px;right:12px;bottom:12px;border-radius:15px;padding:12px 16px;display:flex;gap:14px;align-items:center;background:var(--px);color:#000;z-index:4;line-height:1.1;
+  transform:translateY(140%);opacity:0;transition:transform .55s var(--ease-x),opacity .3s var(--ease)}
+.s-toast.show{transform:none;opacity:1}
+.s-toast.amb{background:#000;color:var(--px);box-shadow:inset 0 0 0 2px var(--px);text-shadow:0 0 10px rgba(245,245,240,.16)}
+.s-toast .ti{flex:none;display:grid;place-items:center}
+.s-toast small{display:block;font-size:16px;font-weight:700;margin-bottom:4px;opacity:.78}
+.s-toast b{font-size:23px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-toast > span:last-child{min-width:0}
+.big .s-toast b{font-size:26px}
+
+.pwr{position:absolute;left:225px;top:279px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#d6ffe3,var(--wf-green) 60%);box-shadow:0 0 8px 2px rgba(52,210,103,.6),inset 0 -1px 1px rgba(0,0,0,.2)}
+.pwr.off{background:#a29c90;box-shadow:inset 0 1px 1px rgba(0,0,0,.25)}
+.pwr.talk{animation:talk .5s var(--ease) infinite alternate}
+@keyframes talk{to{opacity:.35}}
+
+/* hardware buttons */
+.hb{position:absolute;top:304px;width:100px;height:100px;border-radius:50%;border:0;padding:0;background:linear-gradient(180deg,#c9c4b9,#f3f0ea);box-shadow:inset 0 3px 5px rgba(60,50,30,.28),0 1px 0 rgba(255,255,255,.9)}
+.hb-l{left:58px}.hb-c{left:180px}.hb-r{left:302px}
+.hb .k{position:absolute;inset:7px;border-radius:50%;display:grid;place-items:center;transition:transform .18s var(--spring)}
+.hb-l .k,.hb-r .k{background:radial-gradient(circle at 38% 30%,#444,#151515 68%);color:#f4f1ea;box-shadow:0 10px 12px -2px rgba(30,20,0,.38),0 3px 4px rgba(30,20,0,.3),inset 0 2px 2px rgba(255,255,255,.16),inset 0 -3px 4px rgba(0,0,0,.4)}
+.hb-c .k{background:radial-gradient(circle at 38% 30%,#d7d4ce,#9f9b94 72%);box-shadow:0 10px 12px -2px rgba(30,20,0,.3),0 3px 4px rgba(30,20,0,.25),inset 0 2px 2px rgba(255,255,255,.6),inset 0 -3px 4px rgba(0,0,0,.18)}
+.braille{display:grid;grid-template-columns:repeat(3,8px);gap:7px}
+.braille i{width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6d6a64,#3b3934);box-shadow:0 1px 0 rgba(255,255,255,.5)}
+.hb:hover .k{transform:translateY(-1.5px)}
+.hb:active .k,.hb.is-press .k{transform:translateY(2px) scale(.96)}
+.hb:focus-visible{outline:none}
+.hb:focus-visible::after{content:"";position:absolute;inset:-6px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,118,0,.55)}
+.mark{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center}
+.mark .wm{font-size:28px;color:#1a1714}
+.side{position:absolute;border:0;padding:0;border-radius:11px;transition:transform .18s var(--spring)}
+.side-y{left:-14px;top:116px;width:23px;height:92px;
+  background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 7px,rgba(120,80,0,.28) 7px 9px),linear-gradient(90deg,#c99a00,#F7C600 40%,#ffdb55 75%,#e0b000);
+  box-shadow:-4px 6px 8px rgba(40,30,0,.25),inset 0 2px 1px rgba(255,255,255,.5),inset 0 -2px 2px rgba(0,0,0,.2)}
+.side-r{right:-14px;top:232px;width:23px;height:104px;
+  background:radial-gradient(circle,rgba(110,15,5,.55) 0 1.6px,transparent 2.2px) 0 0/8px 8px,linear-gradient(270deg,#a8241a,#E8412F 45%,#ff6d58 80%,#c9301f);
+  box-shadow:4px 6px 8px rgba(40,10,0,.25),inset 0 2px 1px rgba(255,255,255,.4),inset 0 -2px 2px rgba(0,0,0,.25)}
+.side-y:hover{transform:translateX(-1.5px)}
+.side-r:hover{transform:translateX(1.5px)}
+.side-y:active,.side-y.is-press{transform:translateX(4px)}
+.side-r:active,.side-r.is-press{transform:translateX(-4px)}
+.side:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(255,118,0,.6)}
+
+/* ---------- output column ---------- */
+.cap-now{font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.45;min-height:3em;text-wrap:pretty}
+.cap-now.fresh{animation:enter .5s var(--ease-x)}
+.cap-hist{margin:var(--s3) 0 0;padding:var(--s3) 0 0;border-top:1px dashed var(--border);list-style:none;display:grid;gap:6px}
+.cap-hist li{font-size:12.5px;color:var(--mid);line-height:1.5}
+.cap-src{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mid);font-weight:600}
+.meters{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);margin-top:var(--s4)}
+.led-txt{align-items:flex-start}.led-txt i{margin-top:5px;flex:none}
+.meter{border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:#fff;line-height:1.35}
+.meter .eyebrow{margin-bottom:8px}
+.hap{position:relative;height:30px;overflow:hidden;container-type:inline-size;border-bottom:1px solid var(--border);
+  background:repeating-linear-gradient(90deg,rgba(20,7,0,.06) 0 1px,transparent 1px 16.66%)}
+.hap i{position:absolute;right:0;bottom:0;border-radius:2px 2px 0 0;background:var(--fg)}
+.hap i.k{background:var(--accent)}
+.hstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.hstats small{display:block;font-size:11px;color:var(--mid);font-weight:600;margin-bottom:4px}
+.vel{display:flex;gap:3px;margin-bottom:5px}
+.vel i{width:14px;height:6px;border-radius:2px;background:var(--g80)}
+.vel i.on{background:var(--fg)}
+.vel.k i.on{background:var(--accent)}
+.hnote{margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12.5px;color:var(--mid)}
+.led-key{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;color:var(--mid)}
+.led-key span{display:inline-flex;align-items:center;gap:5px}
+.led-key i{width:8px;height:8px;border-radius:50%}
+.meter b{font-size:13px;font-weight:600}
+.led-txt{display:flex;align-items:center;gap:8px}
+.led-txt i{width:10px;height:10px;border-radius:50%;background:var(--g80)}
+
+/* map */
+.map{width:100%;height:auto;display:block;border-radius:12px;background:#f1efea}
+.map .fl{fill:#fff;stroke:#d8d4ca;stroke-width:1}
+.map .zn{fill:url(#fog);stroke:#cfc9bd;stroke-dasharray:2 3;transition:opacity .6s}
+.map .zn.on{fill:rgba(247,198,0,.16);stroke:rgba(200,150,0,.55);stroke-dasharray:none}
+.map .znl{font:600 7px Inter;fill:#7a7468;letter-spacing:.04em;text-transform:uppercase;opacity:0;transition:opacity .6s}
+.map .znl.on{opacity:1}
+.map .poi{fill:#bdb7ab}
+.map .poi.on{fill:#140700}
+.map .poi.vis{fill:var(--accent)}
+.map .cp circle{fill:#fff;stroke:#140700;stroke-width:1.2}
+.map .cp text{font:700 6.5px Inter;fill:#140700;text-anchor:middle;dominant-baseline:central}
+.map .cp.ok circle{fill:#140700}.map .cp.ok text{fill:#fff}
+.map .cp.on circle{fill:var(--wf-yellow);stroke:#140700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:var(--s3);font-size:11.5px;color:var(--mid);line-height:1.4}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:9px;height:9px;border-radius:50%}
+.zbar{height:6px;border-radius:3px;background:#ebe8e1;overflow:hidden;margin-top:10px}
+.zbar i{display:block;height:100%;background:var(--fg);transform-origin:left;transition:transform .6s var(--ease-x)}
+.kb{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--mid);line-height:1.6}
+
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="wm" aria-label="wayfindr">wayfindr<i></i></div>
+    <div class="hdr-sub">Prototipe antarmuka perangkat<br><span style="color:var(--g60)">Bandara Soekarno-Hatta · Terminal 3</span></div>
+    <div class="hdr-r">
+      <span class="pill"><span class="dot" id="hdrDot"></span><span id="hdrProf">Tanda Bantu · Biru</span></span>
+      <span class="pill" id="hdrClock">10:24 · GA 320 → SIN</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <div class="eyebrow" style="margin-bottom:12px">Wayfindr · prototipe interaktif v0.1</div>
+      <h1>Bandara sebagai dunia terbuka, bukan daftar tujuan.</h1>
+    </div>
+    <p>Checkpoint utama membawa Anda dari pintu masuk sampai boarding. Saat Anda berhenti, panduan otomatis pause dan menawarkan eksplorasi sekitar. Semua petunjuk keluar sebagai suara, getar, lampu, dan teks besar sekaligus.</p>
+  </div>
+
+  <div class="layout">
+    <!-- ============ controls ============ -->
+    <aside class="ctl" aria-label="Kontrol simulasi">
+      <section class="card">
+        <div class="card-h"><span class="eyebrow">Pengguna · Tanda Bantu</span><span class="n">01</span></div>
+        <div class="profiles" role="radiogroup" aria-label="Profil pengguna" id="profiles"></div>
+        <p class="prof-note" id="profNote"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><span class="eyebrow">Preferensi Aksesibilitas</span><span class="n">02</span></div>
+        <div class="tg-list" id="toggles"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><span class="eyebrow">Simulasi Perjalanan</span><span class="n">03</span></div>
+        <div class="sim-row">
+          <button class="btn btn-pri" id="simWalk"></button>
+          <div class="seg" role="group" aria-label="Kecepatan simulasi" id="speedSeg">
+            <button data-v="1" aria-pressed="false">1×</button>
+            <button data-v="3" aria-pressed="true">3×</button>
+            <button data-v="8" aria-pressed="false">8×</button>
+          </div>
+        </div>
+        <div class="ev">
+          <button class="btn" id="evGate"></button>
+          <button class="btn" id="evOff"></button>
+          <button class="btn" id="evLost"></button>
+          <button class="btn" id="evReset"></button>
+        </div>
+        <div class="sim-time">
+          <div>Waktu<br><b id="simClock">10:24</b></div>
+          <div>Boarding<br><b>11:00</b></div>
+          <div>Sisa<br><b id="simLeft">36 mnt</b></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ============ device stage ============ -->
+    <section class="stage-col" aria-label="Perangkat Wayfindr">
+      <div class="stage">
+        <div class="stage-top">
+          <span></span>
+          <span class="pill" id="modePill">Mode Kewajiban</span>
+        </div>
+        <div class="rig-box" id="rigBox">
+          <div class="rig" id="rig">
+            <svg class="lanyard" width="720" height="200" viewBox="0 0 720 200" aria-hidden="true">
+              <defs>
+                <linearGradient id="strapL" x1="0" x2="1"><stop offset="0" stop-color="#7f7c76"/><stop offset=".5" stop-color="#9c9993"/><stop offset="1" stop-color="#85827c"/></linearGradient>
+              </defs>
+              <path d="M150 -20 L344 124" stroke="url(#strapL)" stroke-width="32" stroke-linecap="butt" fill="none"/>
+              <path d="M570 -20 L376 124" stroke="url(#strapL)" stroke-width="32" stroke-linecap="butt" fill="none"/>
+              <path d="M150 -20 L344 124 M570 -20 L376 124" stroke="rgba(0,0,0,.10)" stroke-width="24" stroke-dasharray="1 3" fill="none"/>
+              <path d="M150 -20 L344 124 M570 -20 L376 124" stroke="rgba(255,255,255,.18)" stroke-width="1" stroke-dasharray="4 4" fill="none" transform="translate(0,-9)"/>
+              <rect x="336" y="108" width="48" height="30" rx="7" fill="#F7C600"/>
+              <rect x="336" y="108" width="48" height="30" rx="7" fill="url(#strapL)" opacity=".0"/>
+              <rect x="342" y="116" width="36" height="5" rx="2.5" fill="rgba(120,80,0,.35)"/>
+              <path d="M348 138 C 346 150, 348 156, 352 162 M372 138 C 374 150, 372 156, 368 162" stroke="#F2B900" stroke-width="7" stroke-linecap="round" fill="none"/>
+            </svg>
+            <div class="tanda" aria-hidden="true"><i></i></div>
+
+            <svg class="anno-svg" width="720" height="720" viewBox="0 0 720 720" aria-hidden="true">
+              <g stroke="#a39d92" stroke-width="1" fill="none">
+                <path d="M168 57 H210"/><circle cx="168" cy="57" r="2" fill="#a39d92"/>
+                <path d="M408 196 H600"/><circle cx="600" cy="196" r="2" fill="#a39d92"/>
+                <path d="M96 332 H112"/><circle cx="96" cy="332" r="2" fill="#a39d92"/>
+                <path d="M610 454 H624"/><circle cx="624" cy="454" r="2" fill="#a39d92"/>
+                <path d="M130 698 V710 M590 698 V710 M130 704 H330 M390 704 H590"/>
+              </g>
+              <text x="360" y="708" text-anchor="middle" font-family="Inter" font-size="11" font-weight="600" fill="#5e5855">58 mm</text>
+            </svg>
+            <div class="anno r" style="left:20px;top:40px;width:142px">Tanda Bantu<small id="annoTanda">Biru · Tuna Netra</small></div>
+            <div class="anno" style="left:608px;top:178px;width:110px">Lampu Arah<small id="annoLed">Hijau · di jalur</small></div>
+            <div class="anno r" style="left:0;top:312px;width:90px"><span class="kbd">E</span><br>Eksplorasi<small>lihat sekitar</small></div>
+            <div class="anno" style="left:630px;top:430px;width:90px"><span class="kbd">tahan H</span><br>Tolong<small>tahan 2 detik</small></div>
+            <div class="anno c" style="left:238px;top:642px"><span class="kbd">←</span>Kembali<small>ulangi pesan</small></div>
+            <div class="anno c" style="left:360px;top:642px"><span class="kbd">Enter</span>Pilih<small>posisi · konfirmasi</small></div>
+            <div class="anno c" style="left:482px;top:642px"><span class="kbd">→</span>Lanjut<small>info berikutnya</small></div>
+
+            <div class="dev" id="dev">
+              <div class="cap"></div>
+              <div class="body"></div>
+              <div class="leds" id="leds" data-s="off"><i class="g"></i><i class="y"></i><i class="r"></i></div>
+              <div class="bezel">
+                <div class="scr" id="scr" role="img" aria-label="Layar perangkat">
+                  <div id="scrBody"></div>
+                  <div class="s-toast" id="toast"></div>
+                  <div class="s-flash" id="flash"></div>
+                  <div class="glare"></div>
+                </div>
+              </div>
+              <div class="pwr off" id="pwr"></div>
+              <button class="hb hb-l" id="bBack" aria-label="Kembali, ulangi pesan terakhir"><span class="k" id="kL"></span></button>
+              <button class="hb hb-c" id="bSel" aria-label="Pilih: posisi saya, eksplorasi, atau konfirmasi"><span class="k"><span class="braille"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span></button>
+              <button class="hb hb-r" id="bNext" aria-label="Lanjut, info berikutnya"><span class="k" id="kR"></span></button>
+              <div class="mark"><div class="wm">wayfindr<i></i></div></div>
+              <button class="side side-y" id="bYel" aria-label="Tombol kuning: eksplorasi sekitar"></button>
+              <button class="side side-r" id="bHelp" aria-label="Tombol tolong merah, tahan dua detik"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ outputs ============ -->
+    <aside class="out" aria-label="Keluaran perangkat">
+      <section class="card">
+        <div class="card-h"><span class="eyebrow">Suara Arah · Transkrip</span><span class="cap-src" id="capSrc"></span></div>
+        <div class="cap-now" id="capNow" aria-live="polite">Tekan tombol tengah untuk mulai.</div>
+        <ul class="cap-hist" id="capHist"></ul>
+        <div class="meters">
+          <div class="meter"><div class="eyebrow">Getar Arah · 6 detik terakhir</div><div class="hap" id="hap"></div>
+            <div class="hstats">
+              <div><small>Kekuatan</small><span class="vel" id="hVel"><i></i><i></i><i></i><i></i><i></i></span><b id="hVelTxt">—</b></div>
+              <div><small>Interval</small><b id="hIv">—</b></div>
+            </div>
+            <div class="hnote" id="hapTxt">—</div></div>
+          <div class="meter"><div class="eyebrow">Lampu Arah</div><div class="led-txt"><i id="ledDot"></i><b id="ledTxt">Mati</b></div>
+            <div class="led-key"><span><i style="background:var(--wf-green)"></i>Jalan benar</span><span><i style="background:var(--wf-yellow)"></i>Pause · eksplorasi</span><span><i style="background:var(--wf-red)"></i>Salah jalan · darurat</span><span>Berkedip = kabar baru</span></div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><span class="eyebrow">Peta Terbuka · T3</span><span class="n" id="zoneCount">0/6 zona</span></div>
+        <svg class="map" id="map" viewBox="0 22 410 236" role="img" aria-label="Peta skematis Terminal 3"></svg>
+        <div class="zbar"><i id="zbar" style="transform:scaleX(0)"></i></div>
+        <div class="legend">
+          <span><i style="background:var(--tanda)"></i>Anda</span>
+          <span><i style="background:var(--wf-yellow);box-shadow:inset 0 0 0 1px #140700"></i>Checkpoint</span>
+          <span><i style="background:#140700"></i>Tempat terbuka</span>
+          <span><i style="background:#bdb7ab"></i>Belum dieksplorasi</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><span class="eyebrow">Pintasan Keyboard</span></div>
+        <div class="kb">
+          <span><span class="kbd">←</span>Kembali</span>
+          <span><span class="kbd">Enter</span>Pilih</span>
+          <span><span class="kbd">→</span>Lanjut</span>
+          <span><span class="kbd">E</span>Eksplorasi</span>
+          <span><span class="kbd">H</span>tahan · Tolong</span>
+          <span><span class="kbd">W</span>Jalan / berhenti</span>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<script>
+/* =========================================================
+   ICONS
+   ========================================================= */
+const IC={
+  plane:{f:1,d:"M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"},
+  walk:{f:1,d:"M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"},
+  wc:{f:1,d:"M5.5 22v-7.5H4V9c0-1.1.9-2 2-2h3c1.1 0 2 .9 2 2v5.5H9.5V22h-4zM18 22v-6h3l-2.54-7.63C18.18 7.55 17.42 7 16.56 7h-.12c-.86 0-1.63.55-1.9 1.37L12 16h3v6h3zM7.5 6c1.11 0 2-.89 2-2s-.89-2-2-2-2 .89-2 2 .89 2 2 2zm9 0c1.11 0 2-.89 2-2s-.89-2-2-2-2 .89-2 2 .89 2 2 2z"},
+  seat:{f:1,d:"M4 18v3h3v-3h10v3h3v-6H4zm15-8h3v3h-3zM2 10h3v3H2zm15 3H7V5c0-1.1.9-2 2-2h6c1.1 0 2 .9 2 2v8z"},
+  pin:{f:1,d:"M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"},
+  play:{f:1,d:"M7 4.5v15l12-7.5z"},
+  pause:{f:1,d:"M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"},
+  tri:{f:1,d:"M12 2.5 22.5 20.5h-21zM11 9.5v5h2v-5zm0 6.5v2h2v-2z"},
+  wheel:{d:"M11 2.8a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2 M10.5 8.5v6h6l2.5 5.5 M10.5 11.5h5 M7.8 11.2a5.6 5.6 0 1 0 7.9 6.9"},
+  luggage:{d:"M7 8h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z M9.5 8V5h5v3 M9.5 12v5 M14.5 12v5"},
+  shield:{d:"M12 3l7 3v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6z M9 12l2.2 2.2L15.5 10"},
+  gate:{d:"M4 21h16 M6 21V4h9v17 M15 5.5l4 1.5V21 M12 12.5v.5"},
+  check:{d:"M5 12.5l4.5 4.5L19 7.5"},
+  info:{d:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v5.5 M12 7.6v.2"},
+  musala:{d:"M5 20v-7a7 7 0 0 1 14 0v7 M3 20h18 M12 2.5v3 M10 20v-3a2 2 0 0 1 4 0v3"},
+  lift:{d:"M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M7.5 10.5 10 7.5l2.5 3 M11.5 13.5l2.5 3 2.5-3"},
+  esc:{d:"M3 18h4l9-11h5 M10 4.5v.01 M8.5 12V9"},
+  water:{d:"M12 3.5s6 6.3 6 10.5a6 6 0 0 1-12 0c0-4.2 6-10.5 6-10.5z"},
+  food:{d:"M6 3v7a2 2 0 0 0 4 0V3 M8 10v11 M17 21V3c-2.2 1.2-3.5 3.8-3.5 7.5V14H17"},
+  baby:{d:"M9 9h6v10a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z M10.5 9V6.5a1.5 1.5 0 0 1 3 0V9 M9 13h3 M9 16h3"},
+  bolt:{d:"M13 2.5 5 13.5h6l-1 8 8-11h-6z"},
+  asm:{d:"M3.5 3.5l5 5 M8.5 4.5v4h-4 M20.5 3.5l-5 5 M15.5 4.5v4h4 M3.5 20.5l5-5 M4.5 15.5h4v4 M20.5 20.5l-5-5 M19.5 15.5h-4v4"},
+  exit:{d:"M12 4 21 20H3z M12 10v4.5 M12 17.2v.3"},
+  clinic:{d:"M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z"},
+  atm:{d:"M3 6.5h18v11H3z M3 10h18 M6.5 14.5h4"},
+  device:{d:"M6 6h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M7 9h10v4H7z M10 3.5h4v2.5"},
+  help:{d:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 4 M12 17.3v.2"},
+  up:{d:"M12 20V5 M6 11l6-6 6 6"},
+  left:{d:"M16 21v-9a4 4 0 0 0-4-4H5 M9 4 5 8l4 4"},
+  right:{d:"M8 21v-9a4 4 0 0 1 4-4h7 M15 4l4 4-4 4"},
+  uturn:{d:"M7 21V10a5 5 0 0 1 10 0v4 M13.5 11l3.5 3.5 3.5-3.5"},
+  bt:{d:"M7 7.5 17 16.5l-5 4.5V3l5 4.5L7 16.5"},
+  speaker:{d:"M4 9.5h3.5L12 5.5v13l-4.5-4H4z M15.5 9a4.5 4.5 0 0 1 0 6 M18 6.5a8 8 0 0 1 0 11"},
+  mute:{d:"M4 9.5h3.5L12 5.5v13l-4.5-4H4z M16 9.5l5 5 M21 9.5l-5 5"},
+  vib:{d:"M8.5 4h7a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M4.5 8v8 M19.5 8v8 M2 10.5v3 M22 10.5v3"},
+  text:{d:"M4 7V5h16v2 M12 5v14 M9 19h6"},
+  ear:{d:"M6 9a6 6 0 1 1 12 0c0 3-2 4-3 5.5S14 18 12 19.5 M9 9.5a3 3 0 0 1 6 0c0 1.5-1.5 2-1.5 3.5"},
+  chevL:{d:"M15 5l-7 7 7 7"}, chevR:{d:"M9 5l7 7-7 7"},
+  compass:{d:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M15.5 8.5l-2 5-5 2 2-5z"},
+  reset:{d:"M4.5 12a7.5 7.5 0 1 0 2.2-5.3 M4.5 4v4.5H9"},
+  flag:{d:"M5 21V4 M5 4h11l-2 4 2 4H5"},
+  swap:{d:"M4 8h13 M13 4l4 4-4 4 M20 16H7 M11 12l-4 4 4 4"},
+  off:{d:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M7 17 17 7"},
+};
+function ic(n,s=24,sw=2){const i=IC[n]||IC.pin;const b=i.f?`<path fill="currentColor" d="${i.d}"/>`:`<path fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" d="${i.d}"/>`;return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${b}</svg>`}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const strip=s=>s.replace(/<[^>]+>/g,'').replace(/&/g,'dan');
+const $=s=>document.querySelector(s);
+
+/* =========================================================
+   WORLD — schematic of Terminal 3 (meters)
+   ========================================================= */
+const ENTRANCE={x:60,y:215};
+const CP=[
+  {id:'checkin',name:'Check-in',sub:'Konter 14',icon:'plane'},
+  {id:'bag',name:'Drop Bagasi',sub:'Sabuk 3',icon:'luggage'},
+  {id:'sec',name:'Security Check',sub:'Pemeriksaan X-Ray',icon:'shield'},
+  {id:'gate',name:'Gate C5',sub:'Dermaga C',icon:'gate'},
+  {id:'board',name:'Boarding',sub:'GA 320',icon:'plane'},
+];
+const LEGS=[
+  [{x:60,y:215},{x:60,y:195},{x:115,y:195},{x:115,y:170}],
+  [{x:115,y:170},{x:140,y:170},{x:140,y:155},{x:170,y:155}],
+  [{x:170,y:155},{x:200,y:155,level:true},{x:200,y:120},{x:230,y:120}],
+  [{x:230,y:120},{x:280,y:120},{x:280,y:70},{x:330,y:70}],
+];
+const LEG_C7=[{x:230,y:120},{x:280,y:120},{x:340,y:120},{x:340,y:105},{x:365,y:105}];
+const ZONES=[
+  {id:'z1',name:'Pintu Masuk & Drop-off',x:60,y:212,r:30},
+  {id:'z2',name:'Area Check-in',x:118,y:180,r:28},
+  {id:'z3',name:'Bagasi & Layanan',x:165,y:162,r:24},
+  {id:'z4',name:'Area Security Check',x:215,y:130,r:24},
+  {id:'z5',name:'Ruang Tunggu & Makan',x:272,y:100,r:30},
+  {id:'z6',name:'Dermaga C',x:345,y:90,r:36},
+];
+const POIS=[
+  {id:'wc1',n:'Toilet Aksesibel',c:'wc',x:88,y:208,d:'Pintu geser, pegangan di kedua sisi'},
+  {id:'ws',n:'WayStation',c:'device',x:45,y:232,d:'Ambil dan kembalikan perangkat di sini'},
+  {id:'info',n:'Meja Informasi',c:'info',x:92,y:180,d:'Petugas siaga 24 jam'},
+  {id:'assist',n:'Bantuan Khusus',c:'wheel',x:140,y:205,d:'Kursi roda dan pendamping gratis'},
+  {id:'atm',n:'ATM',c:'atm',x:160,y:190,d:'Mesin dengan colokan audio'},
+  {id:'seat1',n:'Area Duduk',c:'seat',x:135,y:140,d:'Kursi prioritas di baris depan'},
+  {id:'asm1',n:'Titik Kumpul A',c:'asm',x:40,y:178,d:'Titik evakuasi area masuk'},
+  {id:'exit1',n:'Pintu Darurat',c:'exit',x:22,y:205,d:'Jalur landai, tanpa tangga'},
+  {id:'musala',n:'Musala',c:'musala',x:185,y:138,d:'Tempat wudu di sisi kiri'},
+  {id:'lift',n:'Lift',c:'lift',x:205,y:166,d:'Tombol braille dan suara'},
+  {id:'esc',n:'Eskalator',c:'esc',x:212,y:145,d:'Naik ke lantai keberangkatan'},
+  {id:'wc2',n:'Toilet',c:'wc',x:245,y:148,d:'Ada bilik aksesibel'},
+  {id:'water',n:'Air Minum',c:'water',x:250,y:132,d:'Isi ulang botol gratis'},
+  {id:'exit2',n:'Pintu Darurat',c:'exit',x:218,y:100,d:'Di belakang Security Check'},
+  {id:'food',n:'Makanan & Minuman',c:'food',x:262,y:96,d:'6 gerai, 2 punya menu braille'},
+  {id:'laktasi',n:'Ruang Laktasi',c:'baby',x:300,y:108,d:'Ruang tertutup, wastafel'},
+  {id:'charge',n:'Isi Daya',c:'bolt',x:298,y:82,d:'Colokan di setiap kursi'},
+  {id:'asm2',n:'Titik Kumpul C',c:'asm',x:250,y:68,d:'Titik evakuasi dermaga C'},
+  {id:'clinic',n:'Klinik',c:'clinic',x:322,y:128,d:'Pertolongan pertama 24 jam'},
+  {id:'wc3',n:'Toilet',c:'wc',x:310,y:52,d:'Bilik aksesibel paling ujung'},
+  {id:'seat2',n:'Ruang Tunggu Prioritas',c:'seat',x:352,y:58,d:'Kursi khusus dekat gate'},
+  {id:'seat3',n:'Area Duduk',c:'seat',x:372,y:128,d:'Dekat Gate C7'},
+  {id:'exit3',n:'Pintu Darurat',c:'exit',x:394,y:82,d:'Ujung dermaga C'},
+];
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+POIS.forEach(p=>{let best=null,bd=1e9;ZONES.forEach(z=>{const d=dist(p,z)-z.r;if(d<bd){bd=d;best=z}});p.z=best.id});
+
+const PROFILES={
+  netra:{name:'Tuna Netra',sub:'termasuk low vision',colorName:'Biru',color:'#2F80FF',prefs:{voice:true,haptic:true,big:false,ambient:true},rate:1.05,walk:1.1,lift:false,
+    note:'Suara memandu setiap langkah dengan arah jam (“arah jam 2”). Getar membedakan kiri dan kanan. Tombol tengah ber-braille.'},
+  rungu:{name:'Tuna Rungu',sub:'& hard of hearing',colorName:'Ungu',color:'#9A5CF0',prefs:{voice:false,haptic:true,big:false,ambient:true},rate:1,walk:1.25,lift:false,
+    note:'Semua info tampil sebagai teks dan ikon. Layar berkedip dan perangkat bergetar setiap ada kabar baru.'},
+  daksa:{name:'Tuna Daksa',sub:'kursi roda & kruk',colorName:'Oranye',color:'#FF7A1A',prefs:{voice:true,haptic:true,big:false,ambient:true},rate:1,walk:.95,lift:true,
+    note:'Rute bebas tangga lewat lift. Estimasi waktu memakai kecepatan kursi roda. Petugas keamanan menyiapkan pemeriksaan manual.'},
+  lansia:{name:'Lansia',sub:'langkah lebih santai',colorName:'Toska',color:'#17A596',prefs:{voice:true,haptic:true,big:true,ambient:false},rate:.86,walk:.8,lift:true,
+    note:'Teks besar, satu informasi per layar, suara lebih pelan. Rute lewat lift dan pengingat waktu boarding.'},
+};
+const TOGGLES=[
+  {k:'voice',n:'Panduan Suara',s:'Bahasa Indonesia',i:'speaker'},
+  {k:'haptic',n:'Getar Arah',s:'Makin rapat saat dekat',i:'vib'},
+  {k:'big',n:'Teks Besar',s:'Low vision & lansia',i:'text'},
+  {k:'ambient',n:'Info Sekitar',s:'Sebut tempat yang dilewati',i:'ear'},
+];
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let P='netra', prefs={...PROFILES.netra.prefs}, SPEED=3;
+function fresh(){return{started:false,screen:'boot',mode:'cp',q:0,side:null,route:null,rs:0,pos:{...ENTRANCE},heading:-90,
+  walking:false,paused:false,t:0,off:false,startTurn:null,ann:new Set(),heard:new Set(),disc:new Set(),visited:new Set(),
+  list:[],fi:0,info:0,gateChanged:false,help:{state:'idle',hold:0,t:0},alertT:0,lastAmb:-99,ledFlash:0,
+  stillT:0,lost:false,lostT:0,hapT:0,pulses:[],hapNote:'',hapNoteT:0}}
+let S=fresh();
+
+/* =========================================================
+   GEOMETRY / ROUTES
+   ========================================================= */
+const deg=r=>r*180/Math.PI;
+function mkRoute(raw){
+  const pts=[];raw.forEach(p=>{if(!pts.length||dist(pts[pts.length-1],p)>.5)pts.push({...p})});
+  if(pts.length<2)pts.push({...pts[0]});
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
+  const turns=pts.map((p,i)=>i>0&&i<pts.length-1?turnAt(pts,i):null);
+  return{pts,cum,len:cum[cum.length-1],turns};
+}
+function turnAt(pts,i){
+  const a=pts[i-1],b=pts[i],c=pts[i+1];const d1={x:b.x-a.x,y:b.y-a.y},d2={x:c.x-b.x,y:c.y-b.y};
+  const ang=deg(Math.atan2(d1.x*d2.y-d1.y*d2.x,d1.x*d2.x+d1.y*d2.y));
+  let dir=null;if(Math.abs(ang)>150)dir='uturn';else if(ang>25)dir='right';else if(ang<-25)dir='left';
+  if(b.level)return{dir:dir||'up',level:true};
+  return dir?{dir}:null;
+}
+function segAt(R,s){for(let i=0;i<R.pts.length-1;i++){if(s<=R.cum[i+1]||i===R.pts.length-2)return i}return 0}
+function pointAt(R,s){const i=segAt(R,s);const a=R.pts[i],b=R.pts[i+1];const L=R.cum[i+1]-R.cum[i];const t=L>0?Math.min(1,Math.max(0,(s-R.cum[i])/L)):1;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}}
+function headingAt(R,s){const i=segAt(R,s);const a=R.pts[i],b=R.pts[i+1];if(dist(a,b)<.01)return S.heading;return deg(Math.atan2(b.y-a.y,b.x-a.x))}
+function routeFromLeg(leg){
+  if(dist(S.pos,leg[0])<2)return mkRoute(leg);
+  let bi=0,bq=leg[0],bd=1e9;
+  for(let i=0;i<leg.length-1;i++){const a=leg[i],b=leg[i+1];const dx=b.x-a.x,dy=b.y-a.y;const L2=dx*dx+dy*dy;let t=L2?((S.pos.x-a.x)*dx+(S.pos.y-a.y)*dy)/L2:0;t=Math.max(0,Math.min(1,t));const q={x:a.x+dx*t,y:a.y+dy*t};const d=dist(S.pos,q);if(d<bd){bd=d;bi=i;bq=q}}
+  return mkRoute([S.pos,bq,...leg.slice(bi+1)]);
+}
+function relDeg(p){const b=deg(Math.atan2(p.y-S.pos.y,p.x-S.pos.x));let r=b-S.heading;r=((r+540)%360)-180;return r}
+function clockOf(r){let c=Math.round(r/30);if(c<=0)c+=12;return c}
+function sideWord(r){const a=Math.abs(r);const s=r>0?'kanan':'kiri';if(a<25)return 'di depan';if(a<70)return s+' depan';if(a<115)return 'di '+s;if(a<155)return s+' belakang';return 'di belakang'}
+function dirFromRel(r){const a=Math.abs(r);if(a<30)return 'up';if(a>150)return 'uturn';return r>0?'right':'left'}
+const r5=d=>d>=20?Math.round(d/5)*5:Math.max(1,Math.round(d));
+const etaMin=m=>Math.max(1,Math.ceil(m/PROFILES[P].walk/60));
+const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+function gateName(){return S.gateChanged?'Gate C7':'Gate C5'}
+function gatePos(){return S.gateChanged?{x:365,y:105}:{x:330,y:70}}
+function cpName(i){return CP[i].id==='gate'?gateName():CP[i].name}
+function cpSub(i){return CP[i].id==='gate'?'Dermaga C':CP[i].sub}
+function cpPos(i){const L=currentLeg(i);return L[L.length-1]}
+function currentLeg(q=S.q){if(q<3)return LEGS[q];if(q===3)return S.gateChanged?LEG_C7:LEGS[3];const g=gatePos();return[g,{x:g.x,y:g.y-20}]}
+function target(){if(S.side){const p=S.side;return{name:p.n,icon:p.c,pos:p,side:true}}return{name:cpName(S.q),icon:CP[S.q].icon,pos:cpPos(S.q),side:false,sub:cpSub(S.q)}}
+function remaining(){if(!S.route)return 0;let r=S.route.len-S.rs;if(S.off)r+=dist(S.pos,pointAt(S.route,S.rs));return Math.max(0,r)}
+
+function turnWord(tr){
+  if(tr.level){const v=PROFILES[P].lift?'naik lift':'naik eskalator';return tr.dir==='left'?v+', lalu belok kiri':tr.dir==='right'?v+', lalu belok kanan':v}
+  return{left:'belok kiri',right:'belok kanan',uturn:'putar balik',up:'lurus'}[tr.dir];
+}
+function turnShort(tr){if(tr.level)return PROFILES[P].lift?'Lift':'Eskalator';return{left:'Kiri',right:'Kanan',uturn:'Putar balik',up:'Lurus'}[tr.dir]}
+function turnIcon(tr){return tr.level&&tr.dir==='up'?'lift':tr.dir}
+function nextTurn(){const R=S.route;for(let i=1;i<R.pts.length-1;i++){if(R.turns[i]&&R.cum[i]>S.rs+.01)return{i,tr:R.turns[i],d:R.cum[i]-S.rs}}return null}
+function instruction(){
+  const R=S.route,t=target();
+  if(S.off){const q=pointAt(R,S.rs);const d=dist(S.pos,q);const dir=dirFromRel(relDeg(q));const tr={dir};
+    return{icon:dir,text:`Kembali ke jalur: ${turnWord(tr)}, ${r5(d)} m`,scr:`${cap1(turnWord(tr))} ke jalur`,short:`${dir==='uturn'?'Balik':turnShort(tr)} ke jalur`}}
+  if(S.startTurn)return{icon:S.startTurn.dir,text:`${cap1(turnWord(S.startTurn))} sekarang`,short:turnShort(S.startTurn)};
+  const n=nextTurn();
+  if(n){if(n.d>8)return{icon:'up',text:`Lurus ${r5(n.d)} m, lalu ${turnWord(n.tr)}`,short:`Lurus ${r5(n.d)} m`};
+    return{icon:turnIcon(n.tr),text:`${cap1(turnWord(n.tr))} sekarang`,short:turnShort(n.tr)}}
+  const rem=R.len-S.rs;
+  if(rem>8)return{icon:'up',text:`Lurus ${r5(rem)} m sampai tujuan`,short:`${r5(rem)} m`};
+  return{icon:'pin',text:`${t.name} ${sideWord(relDeg(t.pos))}`,short:'Tiba'};
+}
+function stepsAhead(){
+  const R=S.route,out=[];let prev=S.rs;
+  if(S.off){const ins=instruction();out.push({icon:ins.icon,text:ins.text})}
+  if(S.startTurn)out.push({icon:S.startTurn.dir,text:`${turnWord(S.startTurn)} sekarang`});
+  for(let i=1;i<R.pts.length-1;i++){const tr=R.turns[i];if(!tr||R.cum[i]<=S.rs)continue;out.push({icon:turnIcon(tr),text:`${turnWord(tr)} dalam ${r5(R.cum[i]-prev)} m`});prev=R.cum[i]}
+  out.push({icon:'pin',text:`tiba di ${target().name}, ${r5(Math.max(1,R.len-prev))} m`});
+  return out;
+}
+function setRoute(R){
+  S.route=R;S.rs=0;S.ann=new Set();S.off=false;S.startTurn=null;
+  if(R.len>.5){const h=deg(Math.atan2(R.pts[1].y-R.pts[0].y,R.pts[1].x-R.pts[0].x));let d=((h-S.heading+540)%360)-180;
+    if(S.started&&Math.abs(d)>30)S.startTurn={dir:dirFromRel(d)};}
+}
+function setMain(){S.side=null;setRoute(routeFromLeg(currentLeg()))}
+function setSide(p){S.side=p;setRoute(mkRoute([S.pos,{x:p.x,y:p.y}]))}
+
+/* =========================================================
+   OUTPUT: voice, earcons, haptics, captions, toasts
+   ========================================================= */
+let VOICE=null,qn=0,AC=null;
+function pickVoice(){if(!('speechSynthesis'in window))return;const v=speechSynthesis.getVoices();VOICE=v.find(x=>/^id/i.test(x.lang))||null}
+if('speechSynthesis'in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+const hist=[];
+function caption(text){
+  const now=$('#capNow');if(now.textContent===text)return;
+  if(now.textContent){hist.unshift(now.textContent);hist.length=Math.min(hist.length,3)}
+  now.textContent=text;now.classList.remove('fresh');void now.offsetWidth;now.classList.add('fresh');
+  $('#capHist').innerHTML=hist.map(h=>`<li>${esc(h)}</li>`).join('');
+}
+function say(text,{interrupt=false,low=false}={}){
+  text=strip(text);S.lastMsg=text;
+  if(low&&qn>=1&&prefs.voice)return;
+  caption(text);
+  if(!prefs.voice||!('speechSynthesis'in window))return;
+  if(interrupt){speechSynthesis.cancel();qn=0}
+  const u=new SpeechSynthesisUtterance(text);u.lang='id-ID';if(VOICE)u.voice=VOICE;u.rate=PROFILES[P].rate;
+  qn++;u.onstart=()=>$('#pwr').classList.add('talk');u.onend=u.onerror=()=>{qn=Math.max(0,qn-1);if(!qn)$('#pwr').classList.remove('talk')};
+  speechSynthesis.speak(u);
+}
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+const EAR={click:[[880,.05,'triangle',.05]],arrive:[[660,.14],[880,.24]],disc:[[523,.09],[659,.09],[784,.09],[1046,.26]],warn:[[330,.22,'square',.04],[262,.3,'square',.04]],turn:[[740,.1]],help:[[988,.16,'square',.04],[740,.16,'square',.04],[988,.2,'square',.04]],amb:[[1175,.08,'sine',.05]],alert:[[880,.12],[660,.12],[880,.2]]};
+function tone(k){if(!prefs.voice)return;const a=audio();if(!a)return;let t=a.currentTime+.01;EAR[k].forEach(([f,d,type='sine',g=.11])=>{const o=a.createOscillator(),v=a.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.015);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v).connect(a.destination);o.start(t);o.stop(t+d+.03);t+=d*.85})}
+const HAP={left:{p:[260],n:'Kiri · satu getar panjang'},right:{p:[70,70,70],n:'Kanan · dua getar pendek'},uturn:{p:[70,60,70,60,70],n:'Putar balik · tiga getar'},arrive:{p:[90,70,90,70,260],n:'Tiba · ketuk-ketuk-panjang'},disc:{p:[40,40,40,40,140],n:'Zona baru · getar riang'},warn:{p:[320,120,320],n:'Peringatan · dua panjang'},tick:{p:[25],n:'Ketuk'},help:{p:[500,150,500],n:'Tolong terkirim'},up:{p:[25],n:'Ketuk'},lift:{p:[70,70,70],n:'Lift · dua getar pendek'},pin:{p:[90,70,90],n:'Tiba'},
+  pause:{p:[40],n:'Pause · satu ketuk, lalu diam'},reroute:{p:[60,60,60,60,220],n:'Rute baru · ketuk-ketuk-panjang'}};
+function vib(p){try{if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate(p)}catch(e){}}
+function shake(c){const d=$('#dev');d.classList.remove('buzz','pulse');void d.offsetWidth;d.classList.add(c)}
+/* discrete cue: a named pattern on top of the continuous pulse */
+function haptic(k){
+  const h=HAP[k]||HAP.tick;if(!prefs.haptic)return;
+  vib(h.p);if(k!=='tick')shake('buzz');
+  const now=performance.now();let t=0;h.p.forEach((v,i)=>{if(i%2===0)S.pulses.push({t:now+t,v:.75,w:v,k:true});t+=v});
+  if(k!=='tick'){S.hapNote=h.n;S.hapNoteT=2.6}
+}
+/* continuous guidance pulse — velocity = right/wrong, interval = distance */
+const ivOf=d=>Math.max(.35,Math.min(2.4,.3+d/40));
+function hapMode(){
+  if(!S.started||S.screen==='done')return{q:'—'};
+  if(!prefs.haptic)return{q:'Getar mati'};
+  if(S.help.state!=='idle')return{q:'Diam · tombol tolong'};
+  if(S.screen==='arrive')return{q:'Diam · sudah tiba'};
+  if(S.off){const d=dist(S.pos,pointAt(S.route,S.rs));return{v:1,iv:ivOf(d),why:'salah jalan',to:'jalur'}}
+  if(S.screen==='eks')return{q:'Diam · eksplorasi'};
+  if(S.paused)return{q:'Diam · pause'};
+  if(!S.walking||!S.route)return{q:'Diam · berhenti'};
+  return{v:.3,iv:ivOf(remaining()),why:'jalan benar',to:'tujuan'};
+}
+function pulse(v){const strong=v>.5;vib(strong?[120]:[20]);shake(strong?'buzz':'pulse');S.pulses.push({t:performance.now(),v,w:strong?120:22})}
+function renderHap(){
+  const now=performance.now(),W=6000;S.pulses=S.pulses.filter(p=>now-p.t<W);
+  $('#hap').innerHTML=S.pulses.filter(p=>p.t<=now).map(p=>{const a=(now-p.t)/W;
+    return `<i class="${p.k?'k':''}" style="width:${Math.max(3,p.w/9).toFixed(0)}px;height:${(5+p.v*22).toFixed(0)}px;transform:translateX(${(-a*100).toFixed(2)}cqw);opacity:${(1-a*.7).toFixed(2)}"></i>`}).join('');
+}
+function renderHapStats(){
+  const m=hapMode(),n=m.v?Math.round(m.v*5):0;
+  $('#hVel').className='vel'+(m.v>.5?' k':'');$('#hVel').querySelectorAll('i').forEach((e,i)=>e.classList.toggle('on',i<n));
+  $('#hVelTxt').textContent=m.v?(m.v>.5?'Keras':'Pelan, stabil'):'—';
+  $('#hIv').textContent=m.iv?`tiap ${m.iv.toFixed(1).replace('.',',')} dtk`:'—';
+  $('#hapTxt').textContent=S.hapNoteT>0?S.hapNote:m.v?`${m.v>.5?'Denyut keras':'Denyut pelan'} · ${m.why} · makin rapat saat dekat ${m.to}`:m.q;
+}
+function flash(red){const f=$('#flash');f.classList.remove('go','red');void f.offsetWidth;f.classList.add('go');if(red)f.classList.add('red')}
+const toastQ=[];let toastBusy=false;
+function toast(kind,lbl,text,icon){toastQ.push({kind,lbl,text,icon});if(toastQ.length>3)toastQ.shift();if(!toastBusy)nextToast()}
+function nextToast(){const t=toastQ.shift(),el=$('#toast');if(!t){toastBusy=false;return}toastBusy=true;
+  el.className='s-toast '+t.kind;el.innerHTML=`<span class="ti">${ic(t.icon,30,2.4)}</span><span><small>${esc(t.lbl)}</small><b>${esc(t.text)}</b></span>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('show')));
+  setTimeout(()=>{el.classList.remove('show');setTimeout(nextToast,500)},2900)}
+
+/* =========================================================
+   GAME LOGIC
+   ========================================================= */
+function prep(i){
+  const p=P;
+  switch(CP[i].id){
+    case 'checkin':return['Siapkan <b>paspor dan kode booking</b>.','Anda bisa <b>lewati antrean utama</b>. Pakai jalur prioritas di sisi kanan konter 14.'];
+    case 'bag':return['Pastikan <b>label nama</b> terpasang di koper.',(p==='daksa'||p==='lansia')?'Petugas akan <b>membantu mengangkat koper</b> ke sabuk.':'Letakkan koper di <b>sabuk nomor 3</b>, di sebelah kiri Anda.'];
+    case 'sec':return['Keluarkan <b>laptop dan cairan</b> dari tas.',{netra:'<b>Tongkat Anda</b> diperiksa terpisah lalu dikembalikan ke tangan Anda.',rungu:'Petugas sudah tahu dari <b>Tanda Bantu ungu</b>. Instruksi tampil di layar.',daksa:'Tersedia <b>pemeriksaan manual</b> tanpa melewati gerbang logam.',lansia:'Ada <b>kursi</b> untuk melepas sepatu di sisi kiri.'}[p]];
+    case 'gate':return['Boarding dibuka pukul <b>11:00</b>.','Penumpang prioritas <b>naik lebih dulu</b>. Tetap di dekat gate.'];
+    default:return['Siapkan <b>boarding pass</b> di aplikasi pendamping.','Petugas akan <b>mendampingi</b> sampai kursi 14A.'];
+  }
+}
+function minsToBoard(){return Math.round((11*3600-(10*3600+24*60+S.t))/60)}
+function clockStr(){const s=10*3600+24*60+Math.floor(S.t);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return `${h}:${String(m).padStart(2,'0')}`}
+
+function start(){
+  audio();S.started=true;S.screen='nav';S.mode='cp';setMain();S.walking=true;
+  const ins=instruction();
+  say(`Selamat datang di Soekarno-Hatta, Terminal 3. Checkpoint pertama: Check-in, konter 14, ${Math.round(remaining())} meter. ${ins.text}.`,{interrupt:true});
+  tone('arrive');haptic('arrive');flash();dirty=true;
+}
+function walk(m){
+  const R=S.route;
+  if(S.off){const q=pointAt(R,S.rs);const dx=q.x-S.pos.x,dy=q.y-S.pos.y,d=Math.hypot(dx,dy);
+    if(d<=m){S.pos=q;S.off=false;S.heading=headingAt(R,S.rs);say('Anda kembali di jalur.',{interrupt:true});tone('arrive');haptic('tick');flash()}
+    else{S.pos={x:S.pos.x+dx/d*m,y:S.pos.y+dy/d*m};S.heading=deg(Math.atan2(dy,dx))}
+    zones();return}
+  S.rs=Math.min(R.len,S.rs+m);S.pos=pointAt(R,S.rs);S.heading=headingAt(R,S.rs);
+  if(S.startTurn&&S.rs>3)S.startTurn=null;
+  for(let i=1;i<R.pts.length-1;i++){const tr=R.turns[i];if(!tr)continue;const d=R.cum[i]-S.rs;
+    if(d>0&&d<=12&&!S.ann.has('t'+i)){S.ann.add('t'+i);say(`Dalam ${r5(d)} meter, ${turnWord(tr)}.`);tone('turn')}
+    if(d<=1.5&&d>-2&&!S.ann.has('n'+i)){S.ann.add('n'+i);haptic(turnIcon(tr)==='lift'?'lift':tr.dir)}}
+  const rem=R.len-S.rs,t=target();
+  if(rem<=20&&R.len>30&&!S.ann.has('near')){S.ann.add('near');say(`${t.name}, ${r5(rem)} meter lagi, ${sideWord(relDeg(t.pos))}.`)}
+  zones();ambient();
+  if(rem<=.01)arrive();
+}
+function zones(){
+  ZONES.forEach(z=>{if(S.disc.has(z.id)||dist(S.pos,z)>z.r)return;S.disc.add(z.id);
+    const n=POIS.filter(p=>p.z===z.id).length;
+    toast('disc',`Zona baru · ${n} tempat`,z.name,'compass');
+    say(`Zona baru: ${z.name}. ${n} tempat di sekitar.${S.disc.size<=2?' Tekan tombol kuning untuk eksplorasi.':''}`);
+    tone('disc');haptic('disc');flash()});
+}
+function ambient(){
+  if(!prefs.ambient||S.screen!=='nav'||S.t-S.lastAmb<6)return;
+  const t=target();
+  const p=POIS.find(p=>!S.heard.has(p.id)&&S.disc.has(p.z)&&dist(S.pos,p)<14&&!(S.side&&S.side.id===p.id));
+  if(!p)return;S.heard.add(p.id);S.lastAmb=S.t;const sw=sideWord(relDeg(p));
+  toast('amb',cap1(sw),p.n,p.c);say(`${cap1(sw)}: ${p.n}.`,{low:true});tone('amb');
+}
+function arrive(){
+  S.mode='cp';
+  if(S.side){S.visited.add(S.side.id);S.screen='arrive';
+    say(`Anda sudah sampai di ${S.side.n}. ${S.side.d}. Tekan tombol tengah untuk kembali ke checkpoint: ${cpName(S.q)}.`,{interrupt:true})}
+  else{S.screen='arrive';const pr=prep(S.q).map(strip);
+    say(S.q===CP.length-1?`Anda di pintu boarding. ${pr[1]} Tekan tombol tengah untuk naik pesawat.`:`Anda sudah sampai di ${cpName(S.q)}. ${pr[0]} Tekan tombol tengah untuk lanjut.`,{interrupt:true})}
+  tone('arrive');haptic('arrive');flash();dirty=true;
+}
+function nextMission(){
+  if(S.side){setMain();S.screen='nav';moveOn();const ins=instruction();say(`Kembali ke checkpoint: ${cpName(S.q)}, ${Math.round(remaining())} meter. ${ins.text}.`,{interrupt:true});tone('click');dirty=true;return}
+  if(S.q>=CP.length-1){S.screen='done';S.walking=false;
+    say(`Selamat jalan! ${CP.length} checkpoint selesai, ${S.disc.size} dari ${ZONES.length} zona dieksplorasi. Terima kasih sudah memakai Wayfindr.`,{interrupt:true});tone('disc');haptic('arrive');dirty=true;return}
+  S.q++;setMain();S.screen='nav';moveOn();const ins=instruction();
+  say(`Checkpoint berikutnya: ${cpName(S.q)}. ${Math.round(remaining())} meter. ${ins.text}.`,{interrupt:true});tone('click');haptic('tick');dirty=true;
+}
+function nearbyList(){
+  const ps=POIS.map(p=>({p,d:dist(S.pos,p)})).sort((a,b)=>a.d-b.d);
+  let L=ps.filter(x=>x.d<70);if(L.length<4)L=ps.slice(0,5);return L.slice(0,8).map(x=>x.p);
+}
+function describe(p){const d=dist(S.pos,p),r=relDeg(p);return `${p.n}. Arah jam ${clockOf(r)}, ${r5(d)} meter. ${p.d}.`}
+function enterEks(){
+  S.mode='eks';S.screen='eks';S.list=nearbyList();S.fi=0;
+  say(`Mode eksplorasi. ${S.list.length} tempat di sekitar Anda. ${describe(S.list[0])} Tekan kanan atau kiri untuk menelusuri.`,{interrupt:true});tone('disc');haptic('tick');dirty=true;
+}
+function exitEks(){S.mode='cp';S.screen='nav';const t=target();
+  if(S.paused)say(`Kembali ke pause. ${t.name}, ${r5(remaining())} meter, arah jam ${clockOf(relDeg(t.pos))}. Jalan lagi untuk lanjut.`,{interrupt:true});
+  else say(`Kembali ke ${t.side?'tujuan':'checkpoint'}: ${t.name}, ${Math.round(remaining())} meter. ${instruction().text}.`,{interrupt:true});
+  tone('click');dirty=true}
+function focusMove(d){S.fi=(S.fi+d+S.list.length)%S.list.length;say(describe(S.list[S.fi]),{interrupt:true});tone('click');haptic('tick');dirty=true}
+function moveOn(){S.walking=true;S.stillT=0;S.paused=false}
+function goSide(p){
+  S.mode='cp';setSide(p);S.screen='nav';moveOn();const eta=etaMin(remaining());const left=minsToBoard();
+  say(`Menuju ${p.n}, ${Math.round(remaining())} meter, sekitar ${eta} menit. ${left>eta*2+10?'Waktu boarding masih cukup.':'Waktu boarding mulai mepet.'} ${instruction().text}.`,{interrupt:true});
+  tone('arrive');haptic('tick');dirty=true;
+}
+
+/* help */
+function helpHoldStart(){if(!S.started||S.help.state!=='idle')return;audio();S.help={state:'holding',hold:0,t:0};tone('click');dirty=true}
+function helpHoldEnd(){if(S.help.state==='holding'){S.help.state='idle';toast('amb','Tombol tolong','Tahan 2 detik untuk minta tolong','tri');say('Tahan tombol merah selama dua detik untuk minta tolong.',{interrupt:true});dirty=true}}
+function helpSend(){S.help={state:'sent',hold:2,t:0};say('Tombol tolong terkirim. Petugas bandara sedang menuju lokasi Anda. Tetap di tempat.',{interrupt:true});tone('help');haptic('help');flash(true);dirty=true}
+function helpCancel(){S.help={state:'idle',hold:0,t:0};say('Permintaan bantuan dibatalkan.',{interrupt:true});tone('click');dirty=true}
+function helpDone(){S.help={state:'idle',hold:0,t:0};say(`Bantuan selesai. Lanjut ke ${target().name}.`,{interrupt:true});tone('arrive');dirty=true}
+
+/* events */
+function evGate(){
+  if(!S.started||S.gateChanged||S.q>3)return;S.gateChanged=true;
+  if(S.q===3&&!S.side){const was=S.route;setMain();}
+  S.screen='alert';S.alertT=6;
+  const ins=S.q===3&&!S.side?instruction().text:'Rute ke gate sudah diperbarui';
+  say(`Perhatian. Gate Anda berubah dari C5 ke C7. ${ins}.`,{interrupt:true});tone('alert');haptic('warn');flash();dirty=true;
+}
+function evOff(){
+  if(!S.started||S.off||S.screen!=='nav'||!S.route||S.route.len-S.rs<6)return;moveOn();
+  const h=S.heading*Math.PI/180;const lx=Math.sin(h),ly=-Math.cos(h);
+  S.pos={x:S.pos.x+lx*14+Math.cos(h)*4,y:S.pos.y+ly*14+Math.sin(h)*4};S.heading-=55;S.off=true;S.startTurn=null;
+  const ins=instruction();say(`Anda keluar jalur. ${ins.text}.`,{interrupt:true});tone('warn');haptic('warn');flash(true);dirty=true;
+}
+
+/* lost: drift far from the route, then guide back to the main checkpoint */
+function evLost(){
+  if(!S.started||S.off||!['nav','eks','info'].includes(S.screen)||!S.route)return;
+  const h=S.heading*Math.PI/180;const cand=[1,-1].map(sd=>({x:S.pos.x-Math.sin(h)*sd*30-Math.cos(h)*10,y:S.pos.y+Math.cos(h)*sd*30-Math.sin(h)*10}));
+  const inb=p=>p.x>20&&p.x<395&&p.y>45&&p.y<236;let q=cand.find(inb)||cand[0];q={x:Math.min(395,Math.max(20,q.x)),y:Math.min(236,Math.max(45,q.y))};
+  S.heading=deg(Math.atan2(q.y-S.pos.y,q.x-S.pos.x));S.pos=q;S.off=true;S.lost=true;S.lostT=0;S.startTurn=null;S.screen='nav';S.paused=false;S.stillT=0;
+  const ins=instruction();
+  say(`Anda keluar jalur cukup jauh. ${ins.text}. Tekan tombol tengah untuk rute baru ke checkpoint ${cpName(S.q)}.`,{interrupt:true});
+  tone('warn');haptic('warn');flash(true);dirty=true;
+}
+function reroute(auto){
+  const wasSide=S.side;S.lost=false;S.lostT=0;setMain();S.screen='nav';moveOn();
+  const ins=instruction(),m=Math.round(remaining());
+  say(`${auto?'Rute baru dibuat otomatis. ':'Rute baru. '}${wasSide?`Tujuan ${wasSide.n} dibatalkan. `:''}Kembali ke checkpoint ${cpName(S.q)}, ${m} meter. ${ins.text}.`,{interrupt:true});
+  toast('disc','Rute baru ke checkpoint',`${cpName(S.q)} · ${m} m`,'swap');tone('arrive');haptic('reroute');flash();dirty=true;
+}
+function whereAmI(){
+  const z=ZONES.filter(z=>dist(S.pos,z)<=z.r).sort((a,b)=>dist(S.pos,a)-dist(S.pos,b))[0],t=target();
+  say(`${z?`Anda di ${z.name}. `:''}${t.name}, ${r5(remaining())} meter, arah jam ${clockOf(relDeg(t.pos))}. ${instruction().text}.`,{interrupt:true});
+  toast('amb','Posisi Anda',z?z.name:'Terminal 3','pin');tone('click');haptic('tick');
+}
+/* auto-pause: standing still for 2 s pauses guidance and offers exploration */
+function onPause(){
+  if(S.screen!=='nav'||S.help.state!=='idle'){dirty=true;return}
+  const t=target();
+  say(`Anda berhenti. Panduan pause. ${t.name} ${r5(remaining())} meter, arah jam ${clockOf(relDeg(t.pos))}. Tekan tombol tengah untuk eksplorasi sekitar, atau jalan lagi untuk lanjut.`,{interrupt:true});
+  tone('click');haptic('pause');dirty=true;
+}
+function onResume(){
+  if(S.screen==='nav'&&S.help.state==='idle'){say(`Lanjut ke ${target().name}. ${instruction().text}.`,{interrupt:true});tone('click')}
+  dirty=true;
+}
+
+/* =========================================================
+   BUTTONS
+   ========================================================= */
+function pressFx(id){const b=$(id);b.classList.add('is-press');setTimeout(()=>b.classList.remove('is-press'),150)}
+function helpActive(){return S.help.state==='sent'||S.help.state==='coming'||S.help.state==='arrived'}
+function onBack(){
+  audio();if(!S.started){say('Tekan tombol tengah untuk mulai.',{interrupt:true});return}
+  if(S.help.state==='sent'||S.help.state==='coming')return helpCancel();
+  if(S.help.state==='arrived')return;
+  switch(S.screen){
+    case 'eks':return focusMove(-1);
+    case 'info':case 'alert':S.screen='nav';tone('click');dirty=true;return;
+    default:toast('amb','Mengulang pesan',S.lastMsg?S.lastMsg.slice(0,40)+(S.lastMsg.length>40?'…':''):'—','speaker');say(S.lastMsg||'',{interrupt:true});tone('click');
+  }
+}
+function onSelect(){
+  audio();if(!S.started)return start();
+  if(S.help.state==='arrived')return helpDone();
+  if(helpActive()){say('Petugas sedang menuju Anda. Tekan kiri untuk membatalkan.',{interrupt:true});return}
+  switch(S.screen){
+    case 'nav':if(S.off)return reroute(false);if(S.paused)return enterEks();return whereAmI();
+    case 'eks':return goSide(S.list[S.fi]);
+    case 'info':case 'alert':S.screen='nav';tone('click');dirty=true;return;
+    case 'arrive':return nextMission();
+    case 'done':say('Perjalanan selesai. Kembalikan perangkat di WayStation atau ke petugas gate.',{interrupt:true});return;
+  }
+}
+const INFO_PAGES=['Info Penting 1','Info Penting 2','Langkah','Dekat Anda','Checkpoint'];
+function readInfo(){
+  const i=S.info;
+  if(i<2)say(`Info penting ${i+1}. ${strip(prep(S.q)[i])}`,{interrupt:true});
+  else if(i===2)say(`Langkah berikutnya. ${stepsAhead().slice(0,2).map(s=>s.text).join('. Lalu ')}.`,{interrupt:true});
+  else if(i===3)say(`Dekat Anda. ${nearCats().map(x=>`${x.label}, arah jam ${clockOf(relDeg(x.p))}, ${r5(dist(S.pos,x.p))} meter`).join('. ')}.`,{interrupt:true});
+  else say(`Checkpoint ${S.q+1} dari ${CP.length}: ${cpName(S.q)}. Penerbangan GA 320 ke Singapura, ${gateName()}, boarding pukul 11.00, ${minsToBoard()} menit lagi.`,{interrupt:true});
+}
+function onNext(){
+  audio();if(!S.started){say('Tekan tombol tengah untuk mulai.',{interrupt:true});return}
+  if(helpActive())return;
+  switch(S.screen){
+    case 'nav':case 'alert':S.screen='info';S.info=0;readInfo();tone('click');dirty=true;return;
+    case 'info':if(S.info<INFO_PAGES.length-1){S.info++;readInfo()}else{S.screen='nav';say(instruction().text,{interrupt:true})}tone('click');dirty=true;return;
+    case 'eks':return focusMove(1);
+    case 'arrive':if(!S.side)say(prep(S.q).map(strip).join(' '),{interrupt:true});return;
+  }
+}
+function onYellow(){
+  audio();if(!S.started){say('Tekan tombol tengah untuk mulai dulu.',{interrupt:true});return}
+  if(helpActive()||S.screen==='done')return;
+  if(S.screen==='eks')exitEks();else enterEks();
+}
+function nearCats(){
+  return[['wc','Toilet'],['seat','Area Duduk'],['asm','Titik Kumpul'],['exit','Pintu Darurat']].map(([c,label])=>{
+    const p=POIS.filter(x=>x.c===c).sort((a,b)=>dist(S.pos,a)-dist(S.pos,b))[0];return{c,label,p}});
+}
+
+/* =========================================================
+   RENDER — device screen
+   ========================================================= */
+/* ---- crisp monochrome LED primitives ---- */
+const GL={
+  up:'M12 1.5 22 12h-6.5v10.5h-7V12H2z',
+  right:'M4.5 22.5V12.5a5 5 0 0 1 5-5h5.5V2l8.5 8.5L15 19v-5.5H10.5v9z',
+  left:'M19.5 22.5V12.5a5 5 0 0 0-5-5H9V2L.5 10.5 9 19v-5.5h4.5v9z',
+  uturn:'M3.5 22.5V10a7.5 7.5 0 0 1 15 0v3h4.5l-7 8.5-7-8.5h4v-3a2 2 0 0 0-4 0v12.5z',
+  pin:'M12 1.5C7.6 1.5 4 5 4 9.4 4 15.3 12 22.5 12 22.5s8-7.2 8-13.1c0-4.4-3.6-7.9-8-7.9zm0 11a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z',
+  lift:'M5 1.5h14A2.5 2.5 0 0 1 21.5 4v16a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 20V4A2.5 2.5 0 0 1 5 1.5zM6 10.5h6l-3-5zm6 3 3 5 3-5z',
+  swap:'M2 5.5h13v-4l7 6.5-7 6.5v-4H2zM22 18.5H9v4l-7-6.5 7-6.5v4h13z',
+  tri:'M12 1.5 23 21.5H1zM10.6 8.5v6.5h2.8V8.5zm0 8.3v2.6h2.8v-2.6z',
+  flag:'M4 1.5h2.6v21H4zM8 2.5h12.5l-3 5 3 5H8z',
+  pause:'M6.5 2.5h3a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1.5-1.5zm8 0h3A1.5 1.5 0 0 1 19 4v16a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 13 20V4a1.5 1.5 0 0 1 1.5-1.5z',
+};
+function glyph(n,s,{cls='',style=''}={}){
+  if(n==='check')return `<svg class="gl ${cls}" style="${style}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.8l5.8 5.7L21 6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg class="gl ${cls}" style="${style}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${GL[n]||GL.up}" fill="currentColor" fill-rule="evenodd"/></svg>`;
+}
+const KD='<span class="key"><i class="kd"></i></span>';
+const BATT=`<svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="21" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="23" y="4.5" width="2.5" height="5" rx="1" fill="currentColor"/><rect x="4" y="4" width="11" height="6" rx="1" fill="currentColor"/></svg>`;
+function bar(chip,title,{inv=false,right}={}){return `<div class="s-bar ${inv?'inv':''}"><span class="box ${inv?'inv':''}">${chip}</span><span class="s-ttl">${esc(title)}</span><span class="r">${right!==undefined?right:clockStr()}${BATT}</span></div>`}
+const dly=(ms=1000)=>`--d:${(-(performance.now()%ms)/1000).toFixed(2)}s`;
+const prog=p=>`<div class="prog"><i style="transform:scaleX(${Math.max(0,Math.min(1,p)).toFixed(3)})"></i></div>`;
+
+function tplBoot(){return `${bar('W','Siap berangkat')}<div class="boot"><div class="wm">wayfindr<i></i></div><div class="sub">GA 320 · Jakarta → Singapura</div><div class="hint">${KD}Tekan tombol tengah</div></div>`}
+function tplNav(){
+  const t=target(),rem=remaining(),ins=instruction(),near=rem<25;
+  if(S.off){const d=dist(S.pos,pointAt(S.route,S.rs));
+    return `${bar('!','Keluar jalur',{inv:true,right:`± ${etaMin(rem)} mnt`})}<div class="s-body"><div class="nav off">${glyph(ins.icon,prefs.big?120:104,{cls:'blink',style:dly()})}<div class="nav-r">
+      <div class="dist">${r5(d)}<small>m</small></div><div class="ins">${esc(prefs.big?ins.short:ins.scr)}</div>
+      <div class="hint on">${KD}${S.lost?'Ke checkpoint':'Rute baru'}</div></div></div>${S.lost?prog(S.lostT/5):''}</div>`}
+  const chip=t.side?'P':`${S.q+1}/${CP.length}`;
+  const p=S.route.len?Math.min(1,S.rs/S.route.len):1;
+  const g=glyph(ins.icon,prefs.big?136:112,{cls:near?'blink':'',style:dly()});
+  return `${bar(chip,t.name,{right:`± ${etaMin(rem)} mnt`})}<div class="s-body"><div class="nav">${g}<div class="nav-r">
+    <div class="dist">${Math.round(rem)}<small>m</small></div>
+    <div class="ins">${esc(prefs.big?ins.short:ins.text)}</div></div></div>${prog(p)}</div>`;
+}
+function tplPause(){
+  const t=target();
+  return `${bar('II',t.name,{right:`± ${etaMin(remaining())} mnt`})}<div class="s-body"><div class="split pz">${glyph('pause',prefs.big?96:84)}<div>
+    <div class="sub">Pause</div><div class="ttl s">Lihat sekitar?</div>
+    <div class="hint on">${KD}Eksplorasi</div><div class="hint">Jalan untuk lanjut</div></div></div></div>`;
+}
+function radar(list,fi){
+  const c=70,R=64;const far=Math.max(...list.map(p=>dist(S.pos,p)));const range=far>60?90:60;
+  const xy=p=>{const a=relDeg(p)*Math.PI/180-Math.PI/2;const rr=Math.min(dist(S.pos,p)/range*R,R-6);return[c+Math.cos(a)*rr,c+Math.sin(a)*rr]};
+  const delay=-(performance.now()%3200)/1000;
+  let s=`<svg class="radar" width="140" height="140" viewBox="0 0 140 140" aria-hidden="true"><defs><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(245,245,240,0)"/><stop offset="1" stop-color="rgba(245,245,240,.16)"/></linearGradient></defs>
+    <circle cx="${c}" cy="${c}" r="${R}" fill="#0b0b0b" stroke="#F5F5F0" stroke-width="2"/>
+    <circle cx="${c}" cy="${c}" r="${R*2/3}" fill="none" stroke="#3a3a37" stroke-width="1.5"/><circle cx="${c}" cy="${c}" r="${R/3}" fill="none" stroke="#3a3a37" stroke-width="1.5"/>
+    <path d="M${c} ${c} L${c+Math.sin(-.42)*R} ${c-Math.cos(-.42)*R} A${R} ${R} 0 0 1 ${c+Math.sin(.42)*R} ${c-Math.cos(.42)*R} Z" fill="rgba(245,245,240,.10)"/>
+    <g class="sweep" style="animation-delay:${delay}s"><path d="M${c} ${c} L${c} ${c-R} A${R} ${R} 0 0 1 ${c+Math.sin(.7)*R} ${c-Math.cos(.7)*R} Z" fill="url(#sw)"/></g>`;
+  if(!S.side){const[tx,ty]=xy(cpPos(S.q));s+=`<path d="M${tx} ${ty-8}L${tx+8} ${ty}L${tx} ${ty+8}L${tx-8} ${ty}Z" fill="#000" stroke="#F5F5F0" stroke-width="2"/>`}
+  list.forEach((p,i)=>{if(i===fi)return;const[x,y]=xy(p);s+=`<circle cx="${x}" cy="${y}" r="5.5" fill="#000" stroke="#F5F5F0" stroke-width="2"/>`});
+  const f=list[fi];if(f){const[x,y]=xy(f);s+=`<path d="M${c} ${c}L${x} ${y}" stroke="#F5F5F0" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="15" fill="#F5F5F0"/><svg x="${x-10}" y="${y-10}" width="20" height="20" viewBox="0 0 24 24" color="#000">${ic(f.c,24,2.4).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`}
+  s+=`<path d="M${c} ${c-9}L${c+7} ${c+7}L${c} ${c+3}L${c-7} ${c+7}Z" fill="#F5F5F0"/></svg>`;
+  return s;
+}
+function tplEks(){
+  const L=S.list,f=L[S.fi],d=dist(S.pos,f),r=relDeg(f);
+  return `${bar(`${S.fi+1}/${L.length}`,'Eksplorasi')}<div class="s-body"><div class="jl">${radar(L,S.fi)}<div class="jl-r">
+    <div class="jl-name">${esc(f.n)}</div><div class="jl-meta">Jam ${clockOf(r)} · ${r5(d)} m</div>
+    <div class="hint">${KD}Pandu ke sini</div></div></div></div>`;
+}
+function tplInfo(){
+  const i=S.info,pager=`<div class="pager">${INFO_PAGES.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>`;
+  let head,body;
+  if(i<2){head=bar(`${i+1}/2`,'Info penting');body=`<div class="sub" style="margin-bottom:6px">${esc(cpName(S.q))}</div><div class="one">${prep(S.q)[i]}</div>`}
+  else if(i===2){const st=stepsAhead();head=bar('→','Langkah');body=`<div class="step1">${ic(st[0].icon,30,2.6)}<span>${esc(cap1(st[0].text))}</span></div>${st[1]?`<div class="step2">${ic(st[1].icon,22,2.2)}<span>Lalu ${esc(st[1].text)}</span></div>`:''}`}
+  else if(i===3){head=bar('◎','Dekat Anda');body=`<div class="near">${nearCats().map(x=>`<div>${ic(x.c,26,2.2)}<span><b>${x.label}</b><span>${r5(dist(S.pos,x.p))} m · jam ${clockOf(relDeg(x.p))}</span></span></div>`).join('')}</div>`}
+  else{head=bar(`${S.q+1}/${CP.length}`,'Checkpoint');const nx=S.q<CP.length-1?`Berikutnya ${cpName(S.q+1)}`:'Checkpoint terakhir';
+    body=`<div class="mis-row">${CP.map((c,k)=>`<i class="${k<S.q?'ok':k===S.q?'on':''}"></i>`).join('')}</div><div class="mis-name">${esc(cpName(S.q))}</div><div class="mis-sub">${esc(nx)}<br>Boarding 11:00 · ${minsToBoard()} mnt lagi</div>`}
+  return `${head}<div class="s-body">${body}${pager}</div>`;
+}
+function tplArrive(){
+  const side=!!S.side,last=S.q===CP.length-1,name=side?S.side.n:cpName(S.q);
+  const hint=side?`Kembali ke checkpoint`:last?'Naik pesawat':`Lanjut: ${cpName(S.q+1)}`;
+  return `${bar('✓','Sudah sampai')}<div class="s-body"><div class="split">${glyph('check',96)}<div>
+    <div class="sub">${side?'Tujuan pilihan':`Checkpoint ${S.q+1} dari ${CP.length}`}</div><div class="ttl ${name.length>14?'s':''}">${esc(name)}</div>
+    <div class="hint">${KD}${esc(hint)}</div></div></div></div>`;
+}
+function tplAlert(){
+  const ins=S.q===3&&!S.side?instruction().text:'Rute ke gate diperbarui';
+  return `${bar('!','Arah baru',{inv:true})}<div class="s-body"><div class="split">${glyph('swap',96,{cls:'blink',style:dly()})}<div>
+    <div class="sub">Gate berubah dari C5</div><div class="ttl">Gate C7</div><div class="hint" style="color:var(--px)">${esc(ins)}</div></div></div>${prog(S.alertT/6)}</div>`;
+}
+function ring(p){const C=2*Math.PI*44,off=C*(1-Math.min(1,p));
+  return `<svg class="gl" width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="44" fill="none" stroke="#2c2c2a" stroke-width="9"/><circle cx="52" cy="52" r="44" fill="none" stroke="#F5F5F0" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 52 52)"/><text x="52" y="62" text-anchor="middle" font-family="Atkinson Hyperlegible Next" font-weight="700" font-size="30" fill="#F5F5F0">${(2-Math.min(2,S.help.hold)).toFixed(1)}</text></svg>`}
+function tplHelp(){
+  const h=S.help;
+  if(h.state==='holding')return `${bar('SOS','Tombol tolong',{inv:true})}<div class="s-body"><div class="split">${ring(h.hold/2)}<div><div class="ttl">Terus tahan</div><div class="sub">Lepas untuk batal</div></div></div></div>`;
+  const m={sent:['Bantuan terkirim','Petugas menuju Anda','‹','Batal'],coming:['± 1 menit lagi','Rina, Layanan Khusus','‹','Batal'],arrived:['Petugas sudah dekat','Rina di samping Anda','','Selesai']}[h.state];
+  const done=h.state==='arrived';
+  return `${bar('SOS',done?'Bantuan tiba':'Tombol tolong',{inv:!done})}<div class="s-body"><div class="split">${glyph(done?'check':'tri',96,{cls:done?'':'blink',style:dly(1400)})}<div>
+    <div class="sub">${m[0]}</div><div class="ttl s">${esc(m[1])}</div><div class="hint">${m[2]?`<span class="key">${m[2]}</span>`:KD}${m[3]}</div></div></div></div>`;
+}
+function tplDone(){return `${bar('✓','Selesai')}<div class="s-body"><div class="split">${glyph('flag',92)}<div>
+  <div class="ttl">Selamat jalan!</div><div class="stats"><div><b>${CP.length}/${CP.length}</b>checkpoint</div><div><b>${S.disc.size}/${ZONES.length}</b>zona</div><div><b>${S.visited.size}</b>pilihan</div></div></div></div></div>`}
+let lastKey='',lastHTML='';
+function renderScreen(){
+  let html,key;
+  if(S.help.state!=='idle'){html=tplHelp();key='help-'+S.help.state}
+  else if(S.screen==='nav'&&S.paused&&!S.off){html=tplPause();key='pause'+S.q}
+  else{key=S.screen+(S.screen==='info'?S.info:'')+(S.side?S.side.id:'')+(S.screen==='nav'?S.q+(S.off?'off':''):'');
+    html={boot:tplBoot,nav:tplNav,eks:tplEks,info:tplInfo,arrive:tplArrive,alert:tplAlert,done:tplDone}[S.screen]()}
+  const el=$('#scrBody');$('#scr').classList.toggle('big',prefs.big);
+  if(html!==lastHTML){el.innerHTML=html;lastHTML=html}
+  if(key!==lastKey){const b=el.querySelector('.s-body');if(b)b.classList.add('enter');lastKey=key;$('#scr').setAttribute('aria-label','Layar: '+strip(el.textContent).slice(0,160))}
+}
+function ledState(){
+  if(!S.started)return['off','Mati','#cccccc'];
+  if(helpActive()||S.help.state==='holding')return['red-blink','Merah berkedip · tombol tolong','var(--wf-red)'];
+  if(S.off)return['red',S.lost?'Merah · nyasar':'Merah · salah jalan','var(--wf-red)'];
+  if(S.screen==='arrive'||S.screen==='done')return['green-blink','Hijau berkedip · tiba','var(--wf-green)'];
+  if(S.screen==='alert')return['green-blink','Hijau berkedip · rute baru','var(--wf-green)'];
+  if(S.screen==='eks')return['yellow','Kuning · eksplorasi','var(--wf-yellow)'];
+  if(S.paused)return['yellow','Kuning · pause','var(--wf-yellow)'];
+  return['green','Hijau · jalan benar','var(--wf-green)'];
+}
+
+/* =========================================================
+   RENDER — map + panels
+   ========================================================= */
+function buildMap(){
+  const all=[...LEGS[0],...LEGS[1].slice(1),...LEGS[2].slice(1),...LEGS[3].slice(1)];
+  $('#map').innerHTML=`<defs><pattern id="fog" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#f1efea"/><path d="M0 0V5" stroke="#dcd7cc" stroke-width="1.4"/></pattern></defs>
+    <rect class="fl" x="10" y="128" width="205" height="114" rx="10"/><rect class="fl" x="192" y="94" width="64" height="78" rx="8"/><rect class="fl" x="235" y="38" width="168" height="108" rx="10"/>
+    <g id="mZones">${ZONES.map(z=>`<circle class="zn" data-z="${z.id}" cx="${z.x}" cy="${z.y}" r="${z.r}"/>`).join('')}</g>
+    <g>${ZONES.map(z=>`<text class="znl" data-z="${z.id}" x="${z.x}" y="${z.y-z.r+9}" text-anchor="middle">${esc(z.name.split(' ')[0]+' '+(z.name.split(' ')[1]||''))}</text>`).join('')}</g>
+    <path d="M${all.map(p=>p.x+' '+p.y).join(' L')}" fill="none" stroke="#c9c3b6" stroke-width="2" stroke-dasharray="3 3"/>
+    <path id="mC7" d="M${LEG_C7.map(p=>p.x+' '+p.y).join(' L')}" fill="none" stroke="#c9c3b6" stroke-width="2" stroke-dasharray="3 3" opacity="0"/>
+    <path id="mRoute" fill="none" stroke="#140700" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="mPois">${POIS.map(p=>`<circle class="poi" data-p="${p.id}" cx="${p.x}" cy="${p.y}" r="3"><title>${esc(p.n)}</title></circle>`).join('')}</g>
+    <g id="mCps"></g>
+    <g id="mMe"><circle r="13" fill="var(--tanda)" opacity=".16"/><path d="M0 -12 L7 8 L0 4 L-7 8Z" fill="var(--tanda)" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></g>`;
+}
+function renderMap(){
+  document.querySelectorAll('#mZones .zn,.znl').forEach(e=>e.classList.toggle('on',S.disc.has(e.dataset.z)));
+  document.querySelectorAll('#mPois .poi').forEach(e=>{const p=POIS.find(x=>x.id===e.dataset.p);e.classList.toggle('on',S.disc.has(p.z));e.classList.toggle('vis',S.visited.has(p.id))});
+  $('#mC7').setAttribute('opacity',S.gateChanged?1:0);
+  $('#mCps').innerHTML=CP.map((c,k)=>{const p=cpPos(k);return `<g class="cp ${k<S.q||(S.screen==='done')?'ok':k===S.q?'on':''}" transform="translate(${p.x} ${p.y})"><circle r="6"/><text>${k+1}</text></g>`}).join('');
+  if(S.route){const R=S.route;const pts=[S.off?S.pos:pointAt(R,S.rs)];if(S.off)pts.push(pointAt(R,S.rs));for(let i=0;i<R.pts.length;i++)if(R.cum[i]>S.rs)pts.push(R.pts[i]);
+    $('#mRoute').setAttribute('d','M'+pts.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' L'));$('#mRoute').setAttribute('stroke',S.off?'#E8412F':'#140700')}
+  else $('#mRoute').setAttribute('d','');
+  $('#mMe').setAttribute('transform',`translate(${S.pos.x.toFixed(1)} ${S.pos.y.toFixed(1)}) rotate(${(S.heading+90).toFixed(1)})`);
+  $('#zoneCount').textContent=`${S.disc.size}/${ZONES.length} zona`;$('#zbar').style.transform=`scaleX(${S.disc.size/ZONES.length})`;
+}
+function renderPanels(){
+  const [ls,lt,lc]=ledState();$('#leds').dataset.s=ls;$('#ledTxt').textContent=lt;$('#ledDot').style.background=lc;$('#annoLed').textContent=lt.split(' · ')[0]+(lt.includes('·')?' · '+lt.split(' · ')[1]:'');
+  $('#pwr').classList.toggle('off',!S.started);
+  $('#simClock').textContent=clockStr();$('#simLeft').textContent=minsToBoard()+' mnt';
+  $('#hdrClock').textContent=`${clockStr()} · GA 320 → SIN · ${gateName()}`;
+  $('#modePill').textContent=S.help.state!=='idle'?'Tombol Tolong':S.screen==='eks'?'Mode Eksplorasi':S.off?'Keluar jalur':S.paused?'Pause':S.side?'Tujuan Pilihan':'Mode Kewajiban';
+  const w=$('#simWalk');const wl=S.walking&&S.started&&S.screen!=='done';
+  w.innerHTML=`${ic(wl?'pause':'play',16)}${!S.started?'Mulai perjalanan':wl?'Berhenti · auto-pause':'Jalan lagi'}`;
+  $('#evGate').disabled=!S.started||S.gateChanged||S.q>3;$('#evOff').disabled=!S.started||S.off||S.screen!=='nav';$('#evLost').disabled=!S.started||S.off||!['nav','eks','info'].includes(S.screen);
+  renderHapStats();
+  $('#capSrc').innerHTML=prefs.voice?`${ic('speaker',14)}suara aktif`:`${ic('mute',14)}hanya teks`;
+}
+let dirty=true,acc=0,last=performance.now();
+function renderAll(){renderScreen();renderMap();renderPanels()}
+
+function tick(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(S.started&&S.screen!=='done'){
+    S.t+=dt*SPEED;
+    if(S.walking&&!S.lost&&S.help.state==='idle'&&['nav','eks','info'].includes(S.screen)&&S.route)walk(dt*SPEED*PROFILES[P].walk);
+    /* auto-pause after 2 s standing still */
+    S.stillT=S.walking?0:S.stillT+dt;
+    const want=S.stillT>=2&&!S.off&&!!S.route&&['nav','eks','info','alert'].includes(S.screen);
+    if(want!==S.paused){S.paused=want;want?onPause():onResume()}
+    /* lost: auto re-route to the checkpoint after 5 s */
+    if(S.lost&&S.help.state==='idle'){S.lostT+=dt;if(S.lostT>=5)reroute(true)}
+  }
+  /* continuous haptic pulse */
+  const hm=hapMode();if(hm.v){S.hapT+=dt;if(S.hapT>=hm.iv){S.hapT=0;pulse(hm.v)}}else S.hapT=0;
+  if(S.hapNoteT>0)S.hapNoteT-=dt;
+  renderHap();
+  const h=S.help;
+  if(h.state==='holding'){h.hold+=dt;if(h.hold>=2)helpSend();dirty=true}
+  else if(h.state==='sent'||h.state==='coming'){h.t+=dt;
+    if(h.state==='sent'&&h.t>7){h.state='coming';say('Petugas Rina dari Layanan Khusus, sekitar satu menit lagi.');haptic('tick');flash(true);dirty=true}
+    else if(h.state==='coming'&&h.t>14){h.state='arrived';say('Petugas sudah di dekat Anda. Tekan tombol tengah jika bantuan selesai.',{interrupt:true});tone('arrive');haptic('arrive');flash();dirty=true}}
+  if(S.screen==='alert'){S.alertT-=dt;if(S.alertT<=0){S.screen='nav';dirty=true}}
+  acc+=dt;if(acc>.12||dirty){acc=0;dirty=false;renderAll()}
+  requestAnimationFrame(tick);
+}
+
+/* =========================================================
+   CONTROLS
+   ========================================================= */
+function applyProfile(k,announce){
+  P=k;prefs={...PROFILES[k].prefs};const pr=PROFILES[k];
+  document.documentElement.style.setProperty('--tanda',pr.color);
+  document.documentElement.style.setProperty('--tanda-soft',pr.color+'22');
+  $('#hdrDot').style.background=pr.color;$('#hdrProf').textContent=`Tanda Bantu · ${pr.colorName}`;$('#annoTanda').textContent=`${pr.colorName} · ${pr.name}`;
+  $('#profNote').textContent=pr.note;
+  document.querySelectorAll('.prof').forEach(b=>b.setAttribute('aria-checked',b.dataset.p===k));
+  renderToggles();
+  if(S.started&&!S.side&&S.screen==='nav'){const rs=S.rs;S.route=mkRoute(S.route.pts);S.rs=rs}
+  if(announce){say(`Profil ${pr.name}. Tanda Bantu ${pr.colorName.toLowerCase()}.`,{interrupt:true});flash();haptic('tick')}
+  lastHTML='';dirty=true;
+}
+function renderToggles(){
+  $('#toggles').innerHTML=TOGGLES.map(t=>`<button class="tg" role="switch" aria-checked="${!!prefs[t.k]}" data-k="${t.k}"><span class="ti">${ic(t.i,17)}</span><span class="tx"><b>${t.n}</b><small>${t.s}</small></span><span class="sw"></span></button>`).join('');
+}
+function init(){
+  $('#kL').innerHTML=ic('chevL',34,3);$('#kR').innerHTML=ic('chevR',34,3);
+  $('#profiles').innerHTML=Object.entries(PROFILES).map(([k,p])=>`<button class="prof" role="radio" aria-checked="false" data-p="${k}"><span class="row"><span class="d" style="background:${p.color}"></span><b>${p.name}</b></span><small>${p.colorName} · ${p.sub}</small></button>`).join('');
+  $('#profiles').addEventListener('click',e=>{const b=e.target.closest('.prof');if(b)applyProfile(b.dataset.p,true)});
+  $('#toggles').addEventListener('click',e=>{const b=e.target.closest('.tg');if(!b)return;const k=b.dataset.k;prefs[k]=!prefs[k];b.setAttribute('aria-checked',prefs[k]);
+    if(k==='voice'&&!prefs.voice&&'speechSynthesis'in window)speechSynthesis.cancel();
+    if(k==='voice'&&prefs.voice)say('Panduan suara aktif.',{interrupt:true});
+    lastHTML='';dirty=true});
+  $('#evGate').innerHTML=`${ic('swap',18)}Gate berubah`;$('#evOff').innerHTML=`${ic('off',18)}Salah belok`;$('#evLost').innerHTML=`${ic('compass',18)}Nyasar jauh`;$('#evReset').innerHTML=`${ic('reset',18)}Ulang`;
+  $('#simWalk').addEventListener('click',()=>{audio();if(!S.started)return start();S.walking=!S.walking;dirty=true});
+  $('#speedSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SPEED=+b.dataset.v;document.querySelectorAll('#speedSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('#evGate').addEventListener('click',evGate);$('#evOff').addEventListener('click',evOff);$('#evLost').addEventListener('click',evLost);
+  $('#evReset').addEventListener('click',()=>{if('speechSynthesis'in window)speechSynthesis.cancel();qn=0;S=fresh();hist.length=0;$('#capHist').innerHTML='';caption('Tekan tombol tengah untuk mulai.');lastHTML='';dirty=true});
+
+  $('#bBack').addEventListener('click',onBack);$('#bSel').addEventListener('click',onSelect);$('#bNext').addEventListener('click',onNext);$('#bYel').addEventListener('click',onYellow);
+  const hb=$('#bHelp');
+  hb.addEventListener('pointerdown',e=>{e.preventDefault();hb.setPointerCapture(e.pointerId);hb.classList.add('is-press');helpHoldStart()});
+  ['pointerup','pointercancel'].forEach(ev=>hb.addEventListener(ev,()=>{hb.classList.remove('is-press');helpHoldEnd()}));
+  hb.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();hb.classList.add('is-press');helpHoldStart()}});
+  hb.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' '){hb.classList.remove('is-press');helpHoldEnd()}});
+
+  document.addEventListener('keydown',e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey)return;
+    const onCtl=e.target.closest&&e.target.closest('button,input,select,textarea');
+    const k=e.key;
+    if(k==='ArrowLeft'){e.preventDefault();pressFx('#bBack');onBack()}
+    else if(k==='ArrowRight'){e.preventDefault();pressFx('#bNext');onNext()}
+    else if((k==='Enter'||k===' ')&&!onCtl){e.preventDefault();pressFx('#bSel');onSelect()}
+    else if(k==='e'||k==='E'){pressFx('#bYel');onYellow()}
+    else if((k==='h'||k==='H')&&!e.repeat){$('#bHelp').classList.add('is-press');helpHoldStart()}
+    else if(k==='w'||k==='W'){$('#simWalk').click()}
+  });
+  document.addEventListener('keyup',e=>{if(e.key==='h'||e.key==='H'){$('#bHelp').classList.remove('is-press');helpHoldEnd()}});
+
+  const box=$('#rigBox'),rig=$('#rig');
+  new ResizeObserver(()=>{rig.style.transform=`scale(${box.clientWidth/720})`}).observe(box);
+  buildMap();applyProfile('netra',false);caption('Tekan tombol tengah untuk mulai.');
+  requestAnimationFrame(tick);
+}
+init();
+</script>
+</body>
+</html>
