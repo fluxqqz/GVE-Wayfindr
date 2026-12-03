@@ -159,8 +159,10 @@ belongs in the phone app.
 - Gate-change alerts and the 5 info pages.
 
 ## 9. Still to decide
-- **Indoor positioning and directions** (on the device): BLE beacons, UWB, Wi-Fi RTT or something else.
-- **Heading:** needs a compass or motion sensor.
+- **Indoor positioning and directions** (on the device): being tried in `device/wayfindr_nav` — Wi-Fi beacon
+  RSSI from fixed anchors, fused with step counting (PDR), guiding in a straight line to each checkpoint with an
+  8-direction arrow. Accuracy at airport scale is not proven yet.
+- **Heading:** CMPS12 tilt-compensated compass in `device/wayfindr_nav`; also gives the steps.
 - **How the help request reaches staff:** through the phone, or a separate link.
 - **Electronics:** battery, charging, vibration motor type, thickness, weight, waterproofing.
 - **Front layout** around the larger screen opening, and the side-button positions.
