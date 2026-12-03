@@ -26,7 +26,7 @@ int main() {
   fb.setColorDepth(16);
   fb.createSprite(320, 240);
   App a;
-  simStart(a, 0);
+  simStart(a, 0, true);
   bool tripDone = false;
   for (uint32_t now = 0;; now += 50) {
     // scripted presses: look around, then call for help (held to full)

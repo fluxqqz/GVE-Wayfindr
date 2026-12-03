@@ -1,13 +1,13 @@
-// Fake trip for testing the screen flow without the phone or positioning: 5 checkpoints, walked at 1.4 m/s,
-// one scripted stop, and fake staff updates after a help request. It only calls app.h events.
-// The phone link replaces this file later.
+// Fake walking for testing the screen flow without positioning: walks whatever trip it is given (from the phone, or
+// the 5-checkpoint demo trip) at 1.4 m/s, with one scripted stop, and fakes staff updates after a help request.
+// It only calls app.h events. Positioning replaces this file later.
 #pragma once
 #include "app.h"
 
 struct Seg { float m; int turn; };  // straight stretch, then turn: -90 left, 90 right, 0 = checkpoint
 struct Leg { const Seg *segs; int n; };
 
-static const char *const SIM_NAMES[] = {"Drop Bagasi", "Check-in", "Imigrasi", "Keamanan", "Gate B12"};
+static const char *const SIM_NAMES[] = {"Drop Bagasi", "Check-in", "Imigrasi", "Keamanan", "Gate 1"};
 static const Seg SIM_L0[] = {{30, -90}, {25, 0}};
 static const Seg SIM_L1[] = {{40, 90}, {30, -90}, {20, 0}};
 static const Seg SIM_L2[] = {{35, 90}, {25, 0}};
@@ -25,16 +25,18 @@ static struct {
   int leg, vibSeg;
   float walked;                            // metres into the current leg
   uint32_t last, stopUntil;
-  bool stopped, stopDone;
+  bool stopped, stopDone, demo;           // demo: Home starts the demo trip by itself, and again after each one
 } sim;
+
+static const Leg &simLeg(int leg) { return SIM_LEGS[leg % 5]; }  // shortcut: trips longer than 5 reuse the demo legs, until positioning
 
 static float legLength(int leg) {
   float m = 0;
-  for (int i = 0; i < SIM_LEGS[leg].n; i++) m += SIM_LEGS[leg].segs[i].m;
+  for (int i = 0; i < simLeg(leg).n; i++) m += simLeg(leg).segs[i].m;
   return m;
 }
 
-void simStart(App &a, uint32_t now) {
+void simStart(App &a, uint32_t now, bool demo) {
   a = App();
   a.places = SIM_PLACES;
   a.placeCount = 4;
@@ -42,11 +44,13 @@ void simStart(App &a, uint32_t now) {
   sim = {};
   sim.last = now;
   sim.vibSeg = -1;
-  APP_LOG("SCREEN Home (trip arrives in %lu s)\n", (unsigned long)(SIM_HOME_MS / 1000));
+  sim.demo = demo;
+  if (demo) APP_LOG("SCREEN Home (demo trip arrives in %lu s)\n", (unsigned long)(SIM_HOME_MS / 1000));
+  else APP_LOG("SCREEN Home (waiting for a trip from the phone)\n");
 }
 
 void simSkip(App &a, uint32_t now) {
-  if (appWalking(a) && sim.leg < 5) { sim.walked = legLength(sim.leg); sim.stopDone = true; }  // no stop on a skipped leg
+  if (appWalking(a) && sim.leg < a.count) { sim.walked = legLength(sim.leg); sim.stopDone = true; }  // no stop on a skipped leg
 }
 
 void simToggleStop(App &a, uint32_t now) {
@@ -58,7 +62,7 @@ void simToggleStop(App &a, uint32_t now) {
 static void simNav(App &a, uint32_t now) {
   float len = legLength(sim.leg);
   // where in the leg: the segment we're on and the metres to its end
-  const Leg &L = SIM_LEGS[sim.leg];
+  const Leg &L = simLeg(sim.leg);
   float end = 0;
   int i = 0;
   for (; i < L.n; i++) { end += L.segs[i].m; if (sim.walked < end) break; }
@@ -84,23 +88,31 @@ static void simNav(App &a, uint32_t now) {
   appNav(a, (int)ceilf(len - sim.walked), sim.walked / len, arrow, l1, l2, now);
 }
 
+static void simWalk(App &a, const char *const *names, int count, uint32_t now) {
+  sim.leg = 0; sim.walked = 0; sim.vibSeg = -1; sim.stopDone = false; sim.stopUntil = 0;
+  appTripReceived(a, names, count, now);
+  simNav(a, now);  // values ready before the first Navigasi frame
+}
+
+// A trip from the phone: walk it once, then wait on Home for the next one. names must outlive the trip.
+void simTrip(App &a, const char *const *names, int count, uint32_t now) {
+  sim.demo = false;
+  simWalk(a, names, count, now);
+}
+
 void simStep(App &a, uint32_t now) {
   uint32_t dt = now - sim.last;
   sim.last = now;
   uint32_t onScreen = now - a.since;
 
   if (a.screen == S_HOME) {
-    if (onScreen >= SIM_HOME_MS) {
-      sim.leg = 0; sim.walked = 0; sim.vibSeg = -1; sim.stopDone = false; sim.stopUntil = 0;
-      appTripReceived(a, SIM_NAMES, 5, now);
-      simNav(a, now);  // values ready before the first Navigasi frame
-    }
+    if (sim.demo && onScreen >= SIM_HOME_MS) simWalk(a, SIM_NAMES, 5, now);
     return;
   }
   // fake staff answering a help request
   if (a.screen == S_HELP_SENT && onScreen >= SIM_COMING_MS) appHelpUpdate(a, HELP_COMING, "Rina, Layanan Khusus", "± 1 menit lagi", now);
   if (a.screen == S_HELP_COMING && onScreen >= SIM_ARRIVE_MS) appHelpUpdate(a, HELP_ARRIVED, "", "", now);
-  if (!appWalking(a) || sim.leg >= 5) return;
+  if (!appWalking(a) || sim.leg >= a.count) return;
 
   float len = legLength(sim.leg);
   if (sim.leg == SIM_STOP_LEG && !sim.stopDone && sim.walked >= len / 2) { sim.stopDone = true; sim.stopUntil = now + SIM_STOP_MS; }
@@ -112,7 +124,7 @@ void simStep(App &a, uint32_t now) {
     sim.leg++;
     sim.walked = 0;
     appCheckpoint(a, now);
-    if (sim.leg < 5) simNav(a, now);  // next leg ready before Navigasi shows again
+    if (sim.leg < a.count) simNav(a, now);  // next leg ready before Navigasi shows again
     return;
   }
   simNav(a, now);

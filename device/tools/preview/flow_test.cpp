@@ -1,5 +1,5 @@
-// PC tests for the screen rules (app.h) and the fake trip (sim.h). Build and run in this folder:
-//   g++ -std=gnu++17 -O1 -w -Istubs -I<libraries>/TFT_eSPI -DAPP_LOG=printf flow_test.cpp stubs/stubs.cpp tft.o -o flow_test.exe
+// PC tests for the screen rules (app.h), the fake walking (sim.h) and the phone messages (link.h). Build and run in this folder:
+//   g++ -std=gnu++17 -O1 -w -Istubs -I<libraries>/TFT_eSPI -I<libraries>/ArduinoJson/src -DAPP_LOG=printf flow_test.cpp stubs/stubs.cpp tft.o -o flow_test.exe
 //   ./flow_test.exe        (exit code 0 = all passed)
 #include <TFT_eSPI.h>
 #include <cstring>
@@ -7,6 +7,8 @@ TFT_eSPI tft;
 TFT_eSprite fb(&tft);
 #include "../../LCD_TFT_eSPI/app.h"
 #include "../../LCD_TFT_eSPI/sim.h"
+#define LINK_NO_BLE
+#include "../../LCD_TFT_eSPI/link.h"
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d  %s\n", __func__, __LINE__, #c); fails++; } } while (0)
@@ -125,7 +127,7 @@ static uint32_t run(App &a, uint32_t from, uint32_t to, Screen *log = nullptr, i
 }
 
 void full_trip_no_input() {
-  App a; simStart(a, 0);
+  App a; simStart(a, 0, true);
   Screen seen[64]; int n = 0;
   uint32_t now = 0;
   bool finished = false;
@@ -142,7 +144,7 @@ void full_trip_no_input() {
 }
 
 void help_mid_trip_resumes() {
-  App a; simStart(a, 0);
+  App a; simStart(a, 0, true);
   run(a, 0, 60000); CHECK(a.screen == S_NAV);
   appHelpHold(a, true, 60000);
   Screen seen[64]; int n = 0;
@@ -155,25 +157,25 @@ void help_mid_trip_resumes() {
 }
 
 void restart_clears_help() {
-  App a; simStart(a, 0);
+  App a; simStart(a, 0, true);
   run(a, 0, 20000); appHelpHold(a, true, 20000); run(a, 20050, 26000); CHECK(a.screen == S_HELP_COMING);
-  simStart(a, 26000); CHECK(a.screen == S_HOME); CHECK(a.helper[0] == 0);
+  simStart(a, 26000, true); CHECK(a.screen == S_HOME); CHECK(a.helper[0] == 0);
   run(a, 26050, 29100); CHECK(a.screen == S_NAV); CHECK(a.done == 0);
 }
 
 void skip_reaches_checkpoint() {
-  App a; simStart(a, 0);
+  App a; simStart(a, 0, true);
   run(a, 0, 5000); simSkip(a, 5000); run(a, 5050, 5100); CHECK(a.screen == S_SAMPAI); CHECK(a.done == 1);
 }
 
 void manual_stop_pauses() {
-  App a; simStart(a, 0);
+  App a; simStart(a, 0, true);
   run(a, 0, 5000); simToggleStop(a, 5000); run(a, 5050, 7100); CHECK(a.screen == S_PAUSE);
   simToggleStop(a, 7100); run(a, 7150, 7200); CHECK(a.screen == S_NAV);
 }
 
 void nav_values_ready_when_shown() {  // Navigasi must never be drawn with the previous leg's (or empty) values
-  App a; simStart(a, 0);
+  App a; simStart(a, 0, true);
   uint32_t now = 0;
   for (; a.screen != S_NAV; now += 50) { simStep(a, now); appTick(a, now); }
   CHECK(a.metres == 55); CHECK(a.line1[0] != 0);
@@ -183,13 +185,63 @@ void nav_values_ready_when_shown() {  // Navigasi must never be drawn with the p
 }
 
 void skip_before_stop_no_extra_pause() {  // 'n' on leg 2 before halfway must not move the scripted stop into leg 3
-  App a; simStart(a, 0);
+  App a; simStart(a, 0, true);
   uint32_t now = 0;
   for (; a.done < 1 || a.screen != S_NAV; now += 50) { simStep(a, now); appTick(a, now); }
   simSkip(a, now);
   Screen seen[64]; int n = 0;
   run(a, now + 50, now + 20000, seen, &n);
   for (int i = 0; i < n; i++) CHECK(seen[i] != S_PAUSE);
+}
+
+// ---- phone trips (link.h) ----
+static const char *TRIP7 = R"({"disability_code":"1","destination_code":"G12",
+  "checkpoints":["A","B","C","D","E","F","Gate B12"]})";
+
+void phone_trip_walked_once() {  // waits on Home, walks the phone's 7 checkpoints, then waits again
+  App a; simStart(a, 0, false);
+  run(a, 0, 10000); CHECK(a.screen == S_HOME);
+  CHECK(linkHandle(a, TRIP7, 10000)); CHECK(a.screen == S_NAV); CHECK(a.count == 7); CHECK(a.metres == 55);
+  uint32_t now = 10000;
+  int selesai = 0;
+  for (; now < 30 * 60000 && a.screen != S_HOME; now += 50) { simStep(a, now); appTick(a, now); selesai += a.screen == S_SELESAI && now == a.since; }
+  CHECK(a.screen == S_HOME); CHECK(a.done == 7); CHECK(selesai == 1); CHECK(strcmp(a.names[6], "Gate B12") == 0);
+  run(a, now, now + 10000); CHECK(a.screen == S_HOME);
+}
+
+void phone_trip_replaces_demo() {  // a phone trip during the demo stops the demo from repeating
+  App a; simStart(a, 0, true);
+  run(a, 0, 5000); CHECK(a.screen == S_NAV);
+  CHECK(linkHandle(a, R"({"disability_code":"deaf","destination_code":"gate2"})", 5000));
+  CHECK(a.count == 1); CHECK(strcmp(a.names[0], "gate2") == 0);
+  uint32_t now = 5000;
+  for (; now < 10 * 60000 && a.screen != S_HOME; now += 50) { simStep(a, now); appTick(a, now); }
+  run(a, now, now + 10000); CHECK(a.screen == S_HOME);
+}
+
+void phone_bad_messages_ignored() {  // nothing changes, and the running trip keeps its names
+  App a; simStart(a, 0, false);
+  CHECK(linkHandle(a, TRIP7, 0));
+  const char *bad[] = {
+    "not json",
+    R"({"disability_code":"1"})",
+    R"({"disability_code":1,"destination_code":"X"})",
+    R"({"disability_code":"1","destination_code":""})",
+    R"({"disability_code":"1","destination_code":"X","checkpoints":"X"})",
+    R"({"disability_code":"1","destination_code":"X","checkpoints":[]})",
+    R"({"disability_code":"1","destination_code":"X","checkpoints":["Q",""]})",
+    R"({"disability_code":"1","destination_code":"X","checkpoints":["Q",3]})",
+    R"({"disability_code":"1","destination_code":"X","checkpoints":["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21"]})",
+  };
+  for (const char *m : bad) CHECK(!linkHandle(a, m, 100));
+  CHECK(a.count == 7); CHECK(strcmp(a.names[0], "A") == 0); CHECK(strcmp(a.names[6], "Gate B12") == 0);
+}
+
+void phone_long_name_cut() {
+  App a; simStart(a, 0, false);
+  CHECK(linkHandle(a, R"({"disability_code":"1","destination_code":"X","checkpoints":["0123456789012345678901234567890123456789"]})", 0));
+  CHECK(strlen(a.names[0]) == LINK_NAME_LEN - 1);
+  appDraw(a, 0);
 }
 
 int main() {
@@ -199,6 +251,7 @@ int main() {
   hold_released_early_returns(); hold_full_sends(); help_flow_returns_to_nav(); help_cancel_goes_nav();
   explore_ignored_during_help(); checkpoints_then_selesai_then_home(); nav_dirty_only_on_change(); draw_every_screen();
   full_trip_no_input(); help_mid_trip_resumes(); restart_clears_help(); skip_reaches_checkpoint(); manual_stop_pauses(); nav_values_ready_when_shown(); skip_before_stop_no_extra_pause();
+  phone_trip_walked_once(); phone_trip_replaces_demo(); phone_bad_messages_ignored(); phone_long_name_cut();
   printf(fails ? "%d FAILED\n" : "all passed\n", fails);
   return fails != 0;
 }
