@@ -390,9 +390,12 @@ void posPoll(uint32_t now) {
 #if POS_DEBUG
   if (now - lastPosLogMs >= 1000) {
     lastPosLogMs = now;
-    if (ekf.init) APP_LOG("pos: (%.2f, %.2f) sigma %.2f m, compass %.0f, steps %lu%s\n", ekf.x, ekf.y,
+    if (ekf.init) APP_LOG("pos: (%.2f, %.2f) sigma %.2f m, compass %.0f, steps %lu%s", ekf.x, ekf.y,
                           sqrtf(ekf.p00 + ekf.p11), bearing, (unsigned long)stepCount, moving ? ", walking" : "");
-    else APP_LOG("pos: no fix yet (need %d anchors)\n", POS_MIN_BEACONS);
+    else APP_LOG("pos: no fix yet (need %d anchors)", POS_MIN_BEACONS);
+    // internal RAM now / lowest so far, and PSRAM: a falling "now" is a leak, a low flat one is just too little RAM
+    APP_LOG(" | heap %u (min %u), psram %u\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(),
+            (unsigned)ESP.getFreePsram());
   }
 #endif
 }

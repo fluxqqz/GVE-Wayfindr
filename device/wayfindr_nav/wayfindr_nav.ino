@@ -95,6 +95,18 @@ void pushChanged() {
   }
 }
 
+// Without PSRAM a 16-bit sprite (~150 KB) + BLE + WiFi left 2 KB free, and the WiFi event task aborted on its next
+// allocation. So the radios start first, and a sprite depth is kept only if HEAP_RESERVE is still free after it.
+const uint32_t HEAP_RESERVE = 40000;
+
+bool makeSprite(int depth) {
+  fb.setColorDepth(depth);
+  if (!fb.createSprite(tft.width(), tft.height())) return false;
+  if (ESP.getFreeHeap() >= HEAP_RESERVE) return true;
+  fb.deleteSprite();
+  return false;
+}
+
 void setup() {
   Serial.begin(115200);
   Serial.printf("PSRAM %u bytes%s\n", (unsigned)ESP.getPsramSize(), psramFound() ? "" : " (off: Tools > PSRAM, or none on this board)");
@@ -103,19 +115,17 @@ void setup() {
   tft.setRotation(1);  // landscape, 320x240
   tft.fillScreen(TFT_BLACK);
 
-  // 16-bit 320x240 needs ~150 KB; fall back to 8-bit (~75 KB) if RAM is short (no PSRAM)
-  fb.setColorDepth(16);
-  if (!fb.createSprite(tft.width(), tft.height())) {
-    fb.setColorDepth(8);
-    if (!fb.createSprite(tft.width(), tft.height())) {
-      tft.drawString("Not enough RAM for sprite", 10, 10, 2);
-      while (true) delay(1000);
-    }
-  }
-  Serial.printf("sprite %dx%d @ %d-bit\n", fb.width(), fb.height(), fb.getColorDepth());
-  linkBegin();  // after the sprite, so the screen gets its RAM first
+  linkBegin();
   posBegin();   // after BLE: WiFi and BLE share the radio
   Serial.printf("free heap after BLE + WiFi: %u bytes\n", (unsigned)ESP.getFreeHeap());
+
+  // 16-bit 320x240 needs ~150 KB (in PSRAM if there is any); 8-bit ~75 KB
+  if (!makeSprite(16) && !makeSprite(8)) {
+    tft.drawString("Not enough RAM for sprite", 10, 10, 2);
+    while (true) delay(1000);
+  }
+  Serial.printf("sprite %dx%d @ %d-bit, free heap %u bytes\n", fb.width(), fb.height(), fb.getColorDepth(),
+                (unsigned)ESP.getFreeHeap());
   Serial.println("BOOT: tap = Eksplorasi, hold = Tolong. Keys: e Eksplorasi, t Tolong, x cancel help, g map trip, "
                  "n next checkpoint, c/v step calibration, r fake demo trip, p stand still/walk (demo)");
   simStart(app, millis(), false);
