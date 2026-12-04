@@ -112,7 +112,7 @@ void setup() {
   Serial.printf("PSRAM %u bytes%s\n", (unsigned)ESP.getPsramSize(), psramFound() ? "" : " (off: Tools > PSRAM, or none on this board)");
   pinMode(BTN_BOOT, INPUT_PULLUP);
   tft.init();
-  tft.setRotation(1);  // landscape, 320x240
+  tft.setRotation(3);  // landscape, 320x240, flipped 180° (1 = the other way up)
   tft.fillScreen(TFT_BLACK);
 
   linkBegin();
